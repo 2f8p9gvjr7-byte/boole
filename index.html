@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Boole</title>
+<meta name="claude:search" content="Application mobile de logique booléenne pour prendre des décisions. On nomme jusqu’à 4 choix (16 combinaisons), on ajoute des contraintes (si… alors, l’un ou l’autre, au moins k, formule libre) et on obtient les combinaisons valides, une règle simplifiée par Quine–McCluskey et un tableau de Karnaugh. Thème sombre bleu marine, orange et vert.">
+<meta name="theme-color" content="#0d1526">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Boole">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#0d1526;--bg2:#1a2035;--card:#1e2d4a;--card2:#26385c;--line:rgba(160,176,200,.14);--acc:#f5a623;--ok:#2ecc71;--txt:#fff;--mute:#a0b0c8;--dim:#6b7c99;--bad:#ff7a6b;--r:14px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
+button{font:inherit;cursor:pointer}
+header{position:sticky;top:0;z-index:5;background:rgba(13,21,38,.93);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+.logo{width:36px;height:36px;flex:none}
+header .t{flex:1;min-width:0}
+header .t b{display:block;font-size:17px;letter-spacing:.02em}
+header .t span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{background:var(--card);border:1px solid var(--line);color:var(--mute);width:40px;height:40px;border-radius:11px;display:grid;place-items:center}
+main{padding:14px 16px calc(100px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;z-index:6;bottom:0;left:0;right:0;display:flex;background:rgba(26,32,53,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;background:none;border:0;color:var(--dim);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;position:relative}
+nav button svg{width:23px;height:23px}
+nav button.on{color:var(--acc)}
+nav .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--ok);color:#0d1526;font-size:10px;font-weight:800;border-radius:9px;padding:0 5px;min-width:17px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:20px 2px 8px;font-weight:700}
+h2:first-child{margin-top:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.hint{color:var(--mute);font-size:13.5px;margin:0 2px 10px}
+input,select{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+input:focus,select:focus{border-color:var(--acc)}
+input:disabled{opacity:.35}
+label.f{display:block;font-size:12px;color:var(--mute);margin:10px 2px 5px;font-weight:600}
+.btn{background:var(--acc);color:#0d1526;border:0;border-radius:11px;padding:12px 16px;font-weight:700;font-size:15px}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid rgba(245,166,35,.45)}
+.btn.sm{padding:8px 12px;font-size:13px;border-radius:9px}
+.btn.full{width:100%}
+.btn:disabled{opacity:.4}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.seg button{background:var(--bg2);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:9px 2px;font-weight:800;font-size:17px}
+.seg button small{display:block;font-weight:500;font-size:10.5px;opacity:.85}
+.seg button.on{background:var(--acc);color:#0d1526;border-color:var(--acc)}
+.letter{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--bg2);color:var(--acc);font-weight:800;font-size:13px;flex:none;border:1px solid var(--line)}
+.row{display:flex;gap:10px;align-items:center}
+.row+.row{margin-top:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-size:13px;background:var(--bg2);color:var(--dim);border:1px solid var(--line);text-decoration:line-through;text-decoration-color:rgba(107,124,153,.6)}
+.chip.y{background:rgba(46,204,113,.14);color:var(--ok);border-color:rgba(46,204,113,.38);text-decoration:none;font-weight:600}
+.stat{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.stat b{font-size:46px;line-height:1;color:var(--ok);font-variant-numeric:tabular-nums}
+.stat b.zero{color:var(--bad)}
+.stat span{color:var(--mute)}
+.bar{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),#7be3a6);border-radius:3px}
+.formula{font-family:var(--mono);background:var(--bg2);border-radius:10px;padding:12px;color:var(--acc);font-size:15px;word-break:break-word;border:1px solid var(--line)}
+.plain{margin-top:8px;font-size:14.5px;color:var(--txt)}
+.plain em{font-style:normal;color:var(--acc);font-weight:700}
+.note{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:9px 0;border-top:1px solid var(--line)}
+.note:first-child{border-top:0;padding-top:0}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:var(--ok)}
+.dot.o{background:var(--acc)}.dot.r{background:var(--bad)}.dot.g{background:var(--dim)}
+.rule{display:flex;gap:10px;align-items:center}
+.rule .txt{flex:1;min-width:0;font-size:14.5px}
+.rule .txt small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
+.rule .txt small.err{color:var(--bad)}
+.rule .txt small.red{color:var(--acc)}
+.rule.off .txt{opacity:.45}
+.rule .num{font-size:12px;font-weight:800;color:var(--dim);width:18px;flex:none}
+.tg{width:44px;height:26px;border-radius:13px;background:var(--bg2);border:1px solid var(--line);position:relative;flex:none;padding:0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:.15s}
+.tg.on{background:rgba(46,204,113,.25);border-color:rgba(46,204,113,.5)}
+.tg.on::after{left:21px;background:var(--ok)}
+.x{background:none;border:0;color:var(--dim);width:32px;height:32px;border-radius:8px;flex:none;font-size:18px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.types button{background:var(--bg2);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:8px 4px;font-size:12px;font-weight:600;line-height:1.2}
+.types button b{display:block;font-family:var(--mono);color:var(--acc);font-size:15px;margin-bottom:2px}
+.types button.on{border-color:var(--acc);color:var(--txt);background:rgba(245,166,35,.12)}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.pad button{background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:10px 0;font-weight:700;font-size:13px}
+.pad button.v{color:var(--acc)}
+.pad button.op{color:var(--ok)}
+.preview{font-size:13px;margin-top:8px;min-height:19px}
+.preview.ok{color:var(--ok)}.preview.ko{color:var(--bad)}
+.combo{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+.combo:first-child{border-top:0;padding-top:2px}
+.combo .n{font-family:var(--mono);font-size:12px;color:var(--dim);width:34px;flex:none;padding-top:5px}
+.combo .why{font-size:12.5px;color:var(--bad);margin-top:5px}
+details{margin-top:4px}
+summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;list-style:none;padding:4px 0}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";color:var(--acc)}
+details[open] summary::before{content:"▾ "}
+.km{overflow-x:auto}
+.km table{border-collapse:separate;border-spacing:5px;margin:0 auto}
+.km th{font-family:var(--mono);font-size:12px;color:var(--mute);font-weight:600;padding:0 4px}
+.km th.corner{color:var(--acc);font-size:11px}
+.km td{width:54px;height:46px;border-radius:10px;text-align:center;font-family:var(--mono);font-weight:800;font-size:17px;background:var(--bg2);color:var(--dim);border:1px solid var(--line);position:relative}
+.km td.v1{background:rgba(46,204,113,.2);color:var(--ok);border-color:rgba(46,204,113,.45)}
+.km td.vx{background:rgba(245,166,35,.12);color:var(--acc);border-color:rgba(245,166,35,.35)}
+.km td.ed{cursor:pointer}
+.km td sub{position:absolute;right:4px;bottom:2px;font-size:9px;color:var(--dim);font-weight:500}
+.tt{width:100%;border-collapse:collapse;font-size:14px}
+.tt th{font-size:11px;color:var(--mute);font-weight:700;text-align:center;padding:6px 2px;border-bottom:1px solid var(--line);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tt td{text-align:center;padding:4px 2px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+.tt td.b1{color:var(--ok);font-weight:800}.tt td.b0{color:var(--dim)}
+.tt .o{width:46px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--dim);font-family:var(--mono);font-weight:800}
+.tt .o.v1{background:rgba(46,204,113,.2);color:var(--ok);border-color:rgba(46,204,113,.45)}
+.tt .o.vx{background:rgba(245,166,35,.14);color:var(--acc);border-color:rgba(245,166,35,.4)}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ex button{text-align:left;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px;font-size:14px;font-weight:600}
+.ex button small{display:block;color:var(--mute);font-weight:500;font-size:12px;margin-top:2px}
+.ex button i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--acc);display:block;margin-bottom:3px}
+.empty{text-align:center;color:var(--mute);padding:22px 10px;font-size:14.5px}
+.sheet-bg{position:fixed;inset:0;background:rgba(5,10,20,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg2);width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;border-top:1px solid var(--line)}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--dim);margin:0 auto 12px;opacity:.6}
+.sv{display:flex;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.sv button.l{flex:1;text-align:left;background:none;border:0;color:var(--txt);padding:4px 0;font-size:15px}
+.sv button.l small{display:block;color:var(--dim);font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ok);color:#0d1526;font-weight:700;padding:10px 16px;border-radius:12px;z-index:30;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.legend{font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.6}
+.legend b{color:var(--acc);font-family:var(--mono)}
+</style>
+</head>
+<body>
+<header>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1e2d4a"/><rect x="12" y="12" width="18" height="18" rx="4" fill="#2ecc71"/><rect x="34" y="12" width="18" height="18" rx="4" fill="#f5a623"/><rect x="12" y="34" width="18" height="18" rx="4" fill="#2ecc71"/><rect x="34" y="34" width="18" height="18" rx="4" fill="#0d1526" stroke="#6b7c99" stroke-width="2"/></svg>
+  <div class="t"><b>Boole</b><span id="sub">Décideur logique</span></div>
+  <button class="icon-btn" data-act="share" aria-label="Partager le résultat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
+  <button class="icon-btn" data-act="menu" aria-label="Scénarios"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+</header>
+<main id="main"></main>
+<nav id="nav">
+  <button data-page="choix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Choix</button>
+  <button data-page="regles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Contraintes</button>
+  <button data-page="resultat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Résultat<span class="badge" id="badge"></span></button>
+  <button data-page="opti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Optimiser</button>
+</nav>
+<div id="overlay"></div>
+
+<script>
+'use strict';
+/* ====================== Données ====================== */
+const LET='ABCD', KEY='boole.v1';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const EXAMPLES=[
+ {tag:'PRO',name:'Réunion d’équipe',desc:'Présentiel, visio, salle, traiteur',data:{title:'Réunion d’équipe',n:4,vars:['Présentiel','Visio','Salle réservée','Traiteur'],rules:[
+   {t:'or',a:0,b:1},{t:'imp',a:0,b:2},{t:'imp',a:3,b:0},{t:'imp',a:2,b:0}]}},
+ {tag:'PRO',name:'Dossier complet',desc:'Pièces obligatoires et alternatives',data:{title:'Validation de dossier',n:4,vars:['Pièce d’identité','Justificatif','Signature','Paiement'],rules:[
+   {t:'expr',x:'A ET C ET (B OU D)'}]}},
+ {tag:'QUOTIDIEN',name:'Sortie du soir',desc:'Ciné, resto, baby-sitter, voiture',data:{title:'Sortie du soir',n:4,vars:['Cinéma','Restaurant','Baby-sitter','Voiture'],rules:[
+   {t:'or',a:0,b:1},{t:'eq',a:2,b:0},{t:'imp',a:0,b:3},{t:'max',k:3,set:[0,1,2,3]}]}},
+ {tag:'QUOTIDIEN',name:'Week-end',desc:'Train ou voiture, hôtel ou camping',data:{title:'Week-end',n:4,vars:['Train','Voiture','Hôtel','Camping'],rules:[
+   {t:'xor',a:0,b:1},{t:'xor',a:2,b:3},{t:'imp',a:3,b:1}]}}
+];
+const BLANK=()=>({title:'Ma décision',n:3,vars:['Option A','Option B','Option C','Option D'],rules:[],tt:null});
+function norm(d){d=JSON.parse(JSON.stringify(d));d.vars=(d.vars||[]).concat(['Option A','Option B','Option C','Option D'].slice((d.vars||[]).length)).slice(0,4);
+ d.n=Math.min(4,Math.max(1,d.n||3));d.rules=(d.rules||[]).map(r=>Object.assign({id:uid(),on:true,a:0,b:1,k:1,set:[0,1,2,3],x:''},r));if(!d.tt)d.tt=null;return d}
+
+let S, SAVED=[];
+try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){S=norm(raw.cur);SAVED=raw.saved||[]}}catch(e){}
+if(!S)S=norm(EXAMPLES[2].data);
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({cur:S,saved:SAVED}))}catch(e){}}
+
+let page='choix';
+let F={t:'imp',a:0,b:1,k:1,set:[0,1,2,3],x:''};
+
+/* ====================== Outils ====================== */
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nm=i=>(S.vars[i]||'').trim()||('Option '+LET[i]);
+const V=i=>`<b>${esc(nm(i))}</b>`;
+const bitsOf=(m,n)=>{const b=[];for(let i=0;i<n;i++)b.push((m>>(n-1-i))&1);return b};
+const pop=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
+
+/* ====================== Types de contraintes ====================== */
+const RT={
+ must:{sym:'A',lab:'Obligatoire',ar:1,txt:r=>`${V(r.a)} est obligatoire`},
+ forbid:{sym:'¬A',lab:'Exclu',ar:1,txt:r=>`${V(r.a)} est exclu`},
+ imp:{sym:'A⇒B',lab:'Si… alors…',ar:2,txt:r=>`Si ${V(r.a)} alors ${V(r.b)}`},
+ or:{sym:'A∨B',lab:'Au moins un',ar:2,txt:r=>`${V(r.a)} ou ${V(r.b)} (au moins un)`},
+ xor:{sym:'A⊕B',lab:'L’un ou l’autre',ar:2,txt:r=>`Soit ${V(r.a)}, soit ${V(r.b)} (un seul)`},
+ nand:{sym:'¬(A∧B)',lab:'Pas les deux',ar:2,txt:r=>`Pas ${V(r.a)} et ${V(r.b)} ensemble`},
+ eq:{sym:'A⇔B',lab:'Ensemble',ar:2,txt:r=>`${V(r.a)} et ${V(r.b)} vont ensemble (les deux ou aucun)`},
+ min:{sym:'≥k',lab:'Au moins k',ar:'k',txt:r=>`Au moins <b>${r.k}</b> parmi ${setTxt(r)}`},
+ max:{sym:'≤k',lab:'Au plus k',ar:'k',txt:r=>`Au plus <b>${r.k}</b> parmi ${setTxt(r)}`},
+ exa:{sym:'=k',lab:'Exactement k',ar:'k',txt:r=>`Exactement <b>${r.k}</b> parmi ${setTxt(r)}`},
+ expr:{sym:'ƒ(x)',lab:'Formule libre',ar:'x',txt:r=>`<span style="font-family:var(--mono);color:var(--acc)">${esc(r.x)}</span>`}
+};
+function setTxt(r){const s=r.set.filter(i=>i<S.n);return s.length===S.n?'tous les choix':s.map(V).join(', ')}
+
+function ruleFn(r){
+ const n=S.n, bad=i=>i==null||i>=n;
+ const def=RT[r.t]; if(!def) return {err:'Type inconnu'};
+ if(def.ar===1){if(bad(r.a))return{err:'Choix inactif'};}
+ if(def.ar===2){if(bad(r.a)||bad(r.b))return{err:'Choix inactif'};if(r.a===r.b)return{err:'Choisir deux options différentes'};}
+ const a=r.a,b=r.b;
+ switch(r.t){
+  case 'must':return{fn:x=>!!x[a]};
+  case 'forbid':return{fn:x=>!x[a]};
+  case 'imp':return{fn:x=>!x[a]||!!x[b]};
+  case 'or':return{fn:x=>!!(x[a]||x[b])};
+  case 'xor':return{fn:x=>x[a]!==x[b]};
+  case 'nand':return{fn:x=>!(x[a]&&x[b])};
+  case 'eq':return{fn:x=>x[a]===x[b]};
+  case 'min':case 'max':case 'exa':{
+   const s=r.set.filter(i=>i<n);if(!s.length)return{err:'Aucun choix sélectionné'};
+   const k=+r.k;return{fn:x=>{const c=s.reduce((t,i)=>t+x[i],0);return r.t==='min'?c>=k:r.t==='max'?c<=k:c===k}}}
+  case 'expr':try{return{fn:compileExpr(r.x,n)}}catch(e){return{err:e.message}}
+ }
+}
+
+/* ====================== Analyseur de formules ====================== */
+const KW={et:'AND',and:'AND',ou:'OR',or:'OR',non:'NOT',not:'NOT',pas:'NOT',xor:'XOR',oux:'XOR',vrai:'T',faux:'F',implique:'IMP',equivaut:'EQ'};
+function tokenize(src){
+ const out=[];const re=/\s*(<->|<=>|->|=>|[⇔↔⇒→()&|!~^*+·∧∨¬⊕01]|[A-Za-zÀ-ÿ_]+)/y;
+ let m;re.lastIndex=0;
+ while(re.lastIndex<src.length){
+  const start=re.lastIndex;m=re.exec(src);
+  if(!m){if(/^\s*$/.test(src.slice(start)))break;throw new Error('Caractère inattendu : « '+src.slice(start).trim()[0]+' »')}
+  const s=m[1];
+  if(/^(<->|<=>|⇔|↔)$/.test(s))out.push({k:'EQ'});
+  else if(/^(->|=>|⇒|→)$/.test(s))out.push({k:'IMP'});
+  else if(s==='(')out.push({k:'LP'});else if(s===')')out.push({k:'RP'});
+  else if(/^[&*·∧]$/.test(s))out.push({k:'AND'});
+  else if(/^[|+∨]$/.test(s))out.push({k:'OR'});
+  else if(/^[!~¬]$/.test(s))out.push({k:'NOT'});
+  else if(/^[\^⊕]$/.test(s))out.push({k:'XOR'});
+  else if(s==='1')out.push({k:'T'});else if(s==='0')out.push({k:'F'});
+  else{const low=s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+   if(KW[low])out.push({k:KW[low]});
+   else if(/^[a-d]$/.test(low))out.push({k:'VAR',i:low.charCodeAt(0)-97,s:s.toUpperCase()});
+   else if(/^[A-D]{2,4}$/.test(s))[...s].forEach(c=>out.push({k:'VAR',i:c.charCodeAt(0)-65,s:c}));
+   else{const idx=S.vars.findIndex((v,i)=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'')===low);
+    if(idx>=0)out.push({k:'VAR',i:idx,s});else throw new Error('Inconnu : « '+s+' » (utilisez A, B, C, D)')}}
+ }
+ return out;
+}
+function compileExpr(src,n){
+ const t=tokenize(src||'');if(!t.length)throw new Error('Formule vide');
+ let p=0;const pk=()=>t[p]&&t[p].k, eat=k=>{if(pk()===k){p++;return true}return false};
+ const E=()=>{let l=I();while(eat('EQ')){const L=l,r=I();l=x=>L(x)===r(x)}return l};
+ const I=()=>{const l=O();if(eat('IMP')){const r=I();return x=>!l(x)||r(x)}return l};
+ const O=()=>{let l=X();while(eat('OR')){const L=l,r=X();l=x=>L(x)||r(x)}return l};
+ const X=()=>{let l=A();while(eat('XOR')){const L=l,r=A();l=x=>L(x)!==r(x)}return l};
+ const A=()=>{let l=N();for(;;){if(eat('AND')||['VAR','LP','NOT','T','F'].includes(pk())){const L=l,r=N();l=x=>L(x)&&r(x)}else break}return l};
+ const N=()=>{if(eat('NOT')){const v=N();return x=>!v(x)}return P()};
+ const P=()=>{const tk=t[p];if(!tk)throw new Error('Formule incomplète');
+  if(tk.k==='VAR'){p++;if(tk.i>=n)throw new Error(LET[tk.i]+' n’est pas actif (choix '+(tk.i+1)+' > '+n+')');const i=tk.i;return x=>!!x[i]}
+  if(tk.k==='T'){p++;return()=>true}if(tk.k==='F'){p++;return()=>false}
+  if(eat('LP')){const v=E();if(!eat('RP'))throw new Error('Parenthèse « ) » manquante');return v}
+  throw new Error('Élément inattendu');};
+ const f=E();if(p<t.length)throw new Error(pk()==='RP'?'Parenthèse « ( » manquante':'Formule mal construite');
+ return x=>!!f(x);
+}
+
+/* ====================== Minimisation (Quine–McCluskey exact) ====================== */
+function minimize(n,ones,dcs){
+ const N=1<<n;
+ if(!ones.length)return{zero:true,terms:[]};
+ if(ones.length+dcs.length===N)return{one:true,terms:[]};
+ let cur=[...new Set([...ones,...dcs])].map(m=>({v:m,k:0}));const primes=[];
+ while(cur.length){
+  const used=new Set(),next=new Map();
+  for(let i=0;i<cur.length;i++)for(let j=i+1;j<cur.length;j++){
+   if(cur[i].k!==cur[j].k)continue;const d=cur[i].v^cur[j].v;
+   if(d&&!(d&(d-1))){used.add(i);used.add(j);const v=cur[i].v&~d,k=cur[i].k|d;next.set(v+'|'+k,{v,k})}}
+  cur.forEach((c,i)=>{if(!used.has(i)&&!primes.some(q=>q.v===c.v&&q.k===c.k))primes.push(c)});
+  cur=[...next.values()];
+ }
+ const cov=(q,m)=>(m&~q.k)===q.v, lits=q=>n-pop(q.k);
+ let chosen=[];
+ ones.forEach(m=>{const ps=primes.filter(q=>cov(q,m));if(ps.length===1&&!chosen.includes(ps[0]))chosen.push(ps[0])});
+ const left=ones.filter(m=>!chosen.some(q=>cov(q,m)));
+ if(left.length){
+  const cand=primes.filter(q=>!chosen.includes(q)&&left.some(m=>cov(q,m)));let best=null;
+  const rec=(start,k,pick)=>{if(pick.length===k){if(left.every(m=>pick.some(q=>cov(q,m)))){const c=pick.reduce((s,q)=>s+lits(q),0);if(!best||c<best.c)best={set:pick.slice(),c}}return}
+   for(let i=start;i<cand.length;i++){pick.push(cand[i]);rec(i+1,k,pick);pick.pop()}};
+  for(let k=1;k<=cand.length&&!best;k++)rec(0,k,[]);
+  chosen=chosen.concat(best.set);
+ }
+ chosen.sort((a,b)=>lits(a)-lits(b)||b.v-a.v);
+ return{terms:chosen,lits:chosen.reduce((s,q)=>s+lits(q),0)};
+}
+function termLits(q,n){const L=[];for(let i=0;i<n;i++){const bit=1<<(n-1-i);if(q.k&bit)continue;L.push({i,pos:!!(q.v&bit)})}return L}
+function fmt(res,n){
+ if(res.zero)return{alg:'0',plain:'<em>Aucune</em> combinaison ne convient.',parse:'FAUX'};
+ if(res.one)return{alg:'1',plain:'<em>Toutes</em> les combinaisons conviennent : aucune contrainte réelle.',parse:'VRAI'};
+ const alg=res.terms.map(q=>termLits(q,n).map(l=>(l.pos?'':'¬')+LET[l.i]).join('·')).join('  +  ');
+ const parse=res.terms.map(q=>{const L=termLits(q,n).map(l=>(l.pos?'':'NON ')+LET[l.i]);return L.length>1&&res.terms.length>1?'('+L.join(' ET ')+')':L.join(' ET ')}).join(' OU ');
+ const plain=res.terms.map(q=>termLits(q,n).map(l=>(l.pos?'':'sans ')+'<b>'+esc(nm(l.i))+'</b>').join(' <em>et</em> ')).join('<br><em>ou</em> ');
+ return{alg,plain,parse};
+}
+
+/* ====================== Calcul ====================== */
+function compute(){
+ const n=S.n,N=1<<n;
+ const all=S.rules.map(r=>Object.assign({r},ruleFn(r)));
+ const act=all.filter(x=>x.r.on&&x.fn);
+ const rows=[];
+ for(let m=0;m<N;m++){const b=bitsOf(m,n);const failed=act.filter(x=>!x.fn(b)).map(x=>x.r);rows.push({m,b,ok:!failed.length,failed})}
+ const valid=rows.filter(r=>r.ok).map(r=>r.m);
+ const red=new Set();
+ if(act.length>1)act.forEach(x=>{const others=act.filter(y=>y!==x);if(rows.every(row=>others.every(y=>y.fn(row.b))===row.ok))red.add(x.r.id)});
+ const nul=new Set();act.forEach(x=>{if(rows.every(row=>x.fn(row.b)))nul.add(x.r.id)});
+ const errs={};all.forEach(x=>{if(x.err)errs[x.r.id]=x.err});
+ const forced=[];
+ if(valid.length)for(let i=0;i<n;i++){const vs=valid.map(m=>bitsOf(m,n)[i]);if(vs.every(v=>v))forced.push({i,v:1});else if(vs.every(v=>!v))forced.push({i,v:0})}
+ return{n,N,rows,valid,act,red,nul,errs,forced,min:minimize(n,valid,[])};
+}
+
+/* ====================== Karnaugh ====================== */
+const GRAY={0:[0],1:[0,1],2:[0,1,3,2]};
+function kmap(n,vals,editable){
+ if(n<2)return'';
+ const rb=n>>1,cb=n-rb, R=GRAY[rb],C=GRAY[cb];
+ const lab=(v,bits)=>v.toString(2).padStart(bits,'0');
+ const rN=LET.slice(0,rb),cN=LET.slice(rb,n);
+ let h=`<div class="km"><table><tr><th class="corner">${rN}\\${cN}</th>${C.map(c=>`<th>${lab(c,cb)}</th>`).join('')}</tr>`;
+ R.forEach(r=>{h+=`<tr><th>${lab(r,rb)}</th>`;C.forEach(c=>{const m=(r<<cb)|c,v=vals[m];
+  h+=`<td class="${v===1?'v1':v===2?'vx':''}${editable?' ed':''}" ${editable?`data-act="tt" data-m="${m}"`:''}>${v===2?'X':v}<sub>${m}</sub></td>`});h+='</tr>'});
+ return h+'</table></div>';
+}
+
+/* ====================== Rendu ====================== */
+const main=document.getElementById('main');
+function render(){
+ document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===page));
+ const C=compute();
+ document.getElementById('badge').textContent=C.valid.length;
+ document.getElementById('sub').textContent=(S.title||'Décision')+' · '+C.N+' combinaisons';
+ main.innerHTML=({choix:pChoix,regles:pRegles,resultat:pResultat,opti:pOpti})[page](C);
+ if(page==='regles')updPreview();
+}
+
+function pChoix(C){
+ const counts=[2,4,8,16];
+ return `<h2>Sujet</h2>
+ <div class="card"><input data-bind="title" value="${esc(S.title)}" placeholder="Ex. : choix du fournisseur" maxlength="60"></div>
+ <h2>Nombre de choix</h2>
+ <div class="seg">${[1,2,3,4].map(k=>`<button class="${S.n===k?'on':''}" data-act="n" data-v="${k}">${k}<small>${counts[k-1]} comb.</small></button>`).join('')}</div>
+ <h2>Vos choix</h2>
+ <p class="hint">Chaque choix est retenu (1) ou non (0). Les lettres servent dans les formules.</p>
+ <div class="card">${[0,1,2,3].map(i=>`<div class="row"><span class="letter">${LET[i]}</span><input data-bind="var" data-i="${i}" value="${esc(S.vars[i])}" ${i>=S.n?'disabled':''} maxlength="28" placeholder="Choix ${LET[i]}"></div>`).join('')}</div>
+ <button class="btn full" data-act="go" data-v="regles">Définir les contraintes →</button>
+ <h2>Partir d’un exemple</h2>
+ <div class="ex">${EXAMPLES.map((e,i)=>`<button data-act="ex" data-v="${i}"><i>${e.tag}</i>${esc(e.name)}<small>${esc(e.desc)}</small></button>`).join('')}</div>`;
+}
+
+function ruleCard(r,i,C){
+ let sub='';
+ if(C.errs[r.id])sub=`<small class="err">⚠ ${esc(C.errs[r.id])} – ignorée</small>`;
+ else if(r.on&&C.nul.has(r.id))sub=`<small class="red">Toujours vraie : n’élimine rien</small>`;
+ else if(r.on&&C.red.has(r.id))sub=`<small class="red">Redondante : déjà couverte par les autres</small>`;
+ else if(r.on){const k=C.rows.filter(x=>x.failed.includes(r)).length;sub=`<small>Élimine ${k} combinaison${k>1?'s':''}</small>`}
+ else sub='<small>Désactivée</small>';
+ return `<div class="card rule ${r.on?'':'off'}"><span class="num">${i+1}</span><div class="txt">${RT[r.t].txt(r)}${sub}</div>
+ <button class="tg ${r.on?'on':''}" data-act="toggle" data-id="${r.id}" aria-label="Activer"></button><button class="x" data-act="del" data-id="${r.id}" aria-label="Supprimer">✕</button></div>`;
+}
+
+function pRegles(C){
+ const n=S.n, opts=sel=>Array.from({length:n},(_,i)=>`<option value="${i}" ${sel===i?'selected':''}>${LET[i]} · ${esc(nm(i))}</option>`).join('');
+ const d=RT[F.t];
+ let form='';
+ if(d.ar===1)form=`<label class="f">Choix</label><select data-form="a">${opts(F.a)}</select>`;
+ else if(d.ar===2)form=`<div class="grid2"><div><label class="f">${F.t==='imp'?'Si':'Choix 1'}</label><select data-form="a">${opts(F.a)}</select></div><div><label class="f">${F.t==='imp'?'Alors':'Choix 2'}</label><select data-form="b">${opts(F.b)}</select></div></div>`;
+ else if(d.ar==='k')form=`<label class="f">Nombre k</label><div class="seg">${[0,1,2,3,4].slice(0,n+1).map(k=>`<button class="${+F.k===k?'on':''}" data-act="fk" data-v="${k}">${k}</button>`).join('')}</div>
+  <label class="f">Parmi</label><div class="chips">${Array.from({length:n},(_,i)=>`<button class="chip ${F.set.includes(i)?'y':''}" style="text-decoration:none" data-act="fset" data-v="${i}">${LET[i]} · ${esc(nm(i))}</button>`).join('')}</div>`;
+ else form=`<label class="f">Formule</label><input id="fx" data-form="x" value="${esc(F.x)}" placeholder="Ex. : A ET (B OU NON C)" autocomplete="off" autocapitalize="characters" spellcheck="false">
+  <div class="pad">${Array.from({length:n},(_,i)=>`<button class="v" data-act="key" data-v="${LET[i]}">${LET[i]}</button>`).join('')}
+  <button class="op" data-act="key" data-v="ET">ET</button><button class="op" data-act="key" data-v="OU">OU</button><button class="op" data-act="key" data-v="NON">NON</button>
+  <button class="op" data-act="key" data-v="OUX">OUX</button><button class="op" data-act="key" data-v="⇒">⇒</button><button class="op" data-act="key" data-v="⇔">⇔</button>
+  <button data-act="key" data-v="(">(</button><button data-act="key" data-v=")">)</button><button data-act="key" data-v="⌫">⌫</button></div>
+  <div class="legend"><b>ET</b> les deux · <b>OU</b> au moins un · <b>OUX</b> un seul · <b>NON</b> inverse · <b>⇒</b> si… alors · <b>⇔</b> les deux ou aucun<br>${Array.from({length:n},(_,i)=>`<b>${LET[i]}</b> = ${esc(nm(i))}`).join(' · ')}</div>`;
+ return `<h2>Contraintes actives</h2>
+ ${S.rules.length?S.rules.map((r,i)=>ruleCard(r,i,C)).join(''):'<div class="card empty">Aucune contrainte : les '+C.N+' combinaisons sont possibles.<br>Ajoutez-en une ci-dessous.</div>'}
+ <h2>Ajouter une contrainte</h2>
+ <div class="card">
+  <div class="types">${Object.entries(RT).map(([k,v])=>`<button class="${F.t===k?'on':''}" data-act="ft" data-v="${k}"><b>${v.sym}</b>${v.lab}</button>`).join('')}</div>
+  ${form}
+  <div class="preview" id="pv"></div>
+  <button class="btn full" style="margin-top:10px" data-act="add" id="addb">Ajouter la contrainte</button>
+ </div>
+ ${S.rules.length?`<button class="btn full" data-act="go" data-v="resultat">Voir le résultat (${C.valid.length}/${C.N}) →</button>`:''}`;
+}
+
+function updPreview(){
+ const pv=document.getElementById('pv'),ab=document.getElementById('addb');if(!pv)return;
+ const r=Object.assign({id:'_',on:true},F,{set:F.set.slice()});
+ const f=ruleFn(r);
+ if(f.err){pv.className='preview ko';pv.textContent='⚠ '+f.err;ab.disabled=true;return}
+ const C=compute();
+ const left=C.rows.filter(x=>x.ok&&f.fn(x.b)).length;
+ pv.className='preview ok';pv.innerHTML='Aperçu : il resterait <b>'+left+'</b> combinaison'+(left>1?'s':'')+' sur '+C.N+(left===0?' <span style="color:var(--bad)">(contradiction !)</span>':'');
+ ab.disabled=false;
+}
+
+function chips(b){return `<div class="chips">${b.map((v,i)=>`<span class="chip ${v?'y':''}">${v?'✓ ':''}${esc(nm(i))}</span>`).join('')}</div>`}
+
+function pResultat(C){
+ const nv=C.valid.length,f=fmt(C.min,C.n);
+ const notes=[];
+ if(nv===0)notes.push(`<div class="note"><span class="dot r"></span><div><b>Contradiction</b> : vos contraintes s’excluent mutuellement. Désactivez-en une pour trouver laquelle bloque.</div></div>`);
+ C.forced.forEach(x=>notes.push(`<div class="note"><span class="dot ${x.v?'':'g'}"></span><div>${V(x.i)} est <b>${x.v?'toujours retenu':'jamais retenu'}</b> dans les solutions.</div></div>`));
+ if(nv===1)notes.push(`<div class="note"><span class="dot"></span><div><b>Solution unique</b> : la décision est entièrement déterminée.</div></div>`);
+ S.rules.filter(r=>r.on&&(C.red.has(r.id)||C.nul.has(r.id))).forEach(r=>notes.push(`<div class="note"><span class="dot o"></span><div>Contrainte ${S.rules.indexOf(r)+1} inutile : la retirer ne change rien.</div></div>`));
+ const totalRules=C.act.length;
+ const gain=C.min.terms&&C.min.terms.length?`${totalRules} contrainte${totalRules>1?'s':''} → ${C.min.terms.length} cas, ${C.min.lits} condition${C.min.lits>1?'s':''}`:'';
+ const okRows=C.rows.filter(r=>r.ok),koRows=C.rows.filter(r=>!r.ok);
+ return `<div class="card"><div class="stat"><b class="${nv?'':'zero'}">${nv}</b><span>/ ${C.N} combinaison${C.N>1?'s':''} valide${nv>1?'s':''}</span></div><div class="bar"><i style="width:${C.N?nv/C.N*100:0}%"></i></div></div>
+ ${notes.length?`<h2>Conclusions</h2><div class="card">${notes.join('')}</div>`:''}
+ <h2>Règle optimisée</h2>
+ <div class="card"><div class="formula">${esc(f.alg)}</div><div class="plain">${f.plain}</div>${gain?`<p class="hint" style="margin:10px 0 0">Simplification exacte : ${gain}.</p>`:''}</div>
+ <h2>Solutions possibles</h2>
+ <div class="card">${okRows.length?okRows.map(r=>`<div class="combo"><span class="n">#${r.m}</span><div>${chips(r.b)}</div></div>`).join(''):'<div class="empty">Aucune solution.</div>'}</div>
+ ${koRows.length?`<div class="card"><details><summary>Combinaisons écartées (${koRows.length})</summary>${koRows.map(r=>`<div class="combo"><span class="n">#${r.m}</span><div>${chips(r.b)}<div class="why">✕ ${r.failed.map(x=>RT[x.t].txt(x).replace(/<[^>]+>/g,'')).map(esc).join(' · ')}</div></div></div>`).join('')}</details></div>`:''}
+ ${C.n>=2?`<h2>Tableau de Karnaugh</h2><div class="card">${kmap(C.n,C.rows.map(r=>r.ok?1:0),false)}<p class="hint" style="margin:10px 0 0;text-align:center">1 = combinaison valide · petit chiffre = n° de combinaison</p></div>`:''}`;
+}
+
+function getTT(){const N=1<<S.n;if(!S.tt||S.tt.length!==N)S.tt=Array(N).fill(0);return S.tt}
+function pOpti(C){
+ const n=S.n,tt=getTT();
+ const ones=[],dcs=[];tt.forEach((v,m)=>{if(v===1)ones.push(m);else if(v===2)dcs.push(m)});
+ const res=minimize(n,ones,dcs),f=fmt(res,n);
+ return `<p class="hint">Mode inverse : indiquez vous-même quelles combinaisons conviennent (1), ne conviennent pas (0) ou sont indifférentes (X). Boole trouve la règle la plus courte.</p>
+ <div class="actions" style="margin:0 0 12px"><button class="btn sm ghost" data-act="ttfrom">Reprendre le résultat</button><button class="btn sm ghost" data-act="ttclear">Tout à 0</button></div>
+ <h2>Règle minimale</h2>
+ <div class="card"><div class="formula">${esc(f.alg)}</div><div class="plain">${f.plain}</div>
+ ${!res.zero&&!res.one?`<div class="actions"><button class="btn sm" data-act="ttrule">Utiliser comme contrainte</button></div>`:''}</div>
+ ${n>=2?`<h2>Karnaugh (touchez une case)</h2><div class="card">${kmap(n,tt,true)}</div>`:''}
+ <h2>Table de vérité</h2>
+ <div class="card" style="padding:8px 10px"><table class="tt"><tr><th>#</th>${Array.from({length:n},(_,i)=>`<th title="${esc(nm(i))}">${LET[i]}</th>`).join('')}<th>Sortie</th></tr>
+ ${tt.map((v,m)=>`<tr><td style="color:var(--dim);font-size:12px">${m}</td>${bitsOf(m,n).map(b=>`<td class="b${b}">${b}</td>`).join('')}<td><button class="o ${v===1?'v1':v===2?'vx':''}" data-act="tt" data-m="${m}">${v===2?'X':v}</button></td></tr>`).join('')}</table></div>`;
+}
+
+/* ====================== Feuille scénarios ====================== */
+const ov=document.getElementById('overlay');
+function sheet(){
+ ov.innerHTML=`<div class="sheet-bg" data-act="close"><div class="sheet" onclick="event.stopPropagation()"><div class="grab"></div>
+ <h2 style="margin-top:0">Scénario en cours</h2>
+ <div class="actions" style="margin-top:0"><button class="btn sm" data-act="save">Enregistrer « ${esc(S.title)} »</button><button class="btn sm ghost" data-act="new">Nouveau</button><button class="btn sm ghost" data-act="dup">Dupliquer</button></div>
+ <h2>Mes scénarios (${SAVED.length})</h2>
+ ${SAVED.length?SAVED.map((s,i)=>`<div class="sv"><button class="l" data-act="load" data-v="${i}">${esc(s.name)}<small>${s.data.n} choix · ${s.data.rules.length} contrainte${s.data.rules.length>1?'s':''} · ${esc(s.date||'')}</small></button><button class="x" data-act="unsave" data-v="${i}" aria-label="Supprimer">✕</button></div>`).join(''):'<p class="hint">Aucun scénario enregistré pour l’instant.</p>'}
+ <h2>Exemples</h2>
+ ${EXAMPLES.map((e,i)=>`<div class="sv"><button class="l" data-act="ex" data-v="${i}">${esc(e.name)}<small>${e.tag==='PRO'?'Professionnel':'Vie quotidienne'} · ${esc(e.desc)}</small></button></div>`).join('')}
+ <p class="hint" style="margin-top:16px">Les données restent sur cet appareil. Sur iPhone : Safari → Partager → « Sur l’écran d’accueil » pour installer Boole.</p>
+ </div></div>`;
+}
+function closeSheet(){ov.innerHTML=''}
+function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
+
+/* ====================== Événements ====================== */
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;page=b.dataset.page;render();window.scrollTo(0,0)});
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v;
+ switch(a){
+  case 'n':S.n=+v;S.tt=null;F.a=0;F.b=Math.min(1,S.n-1);F.set=[0,1,2,3];break;
+  case 'go':page=v;window.scrollTo(0,0);break;
+  case 'ex':S=norm(EXAMPLES[+v].data);closeSheet();page='resultat';toast('Exemple chargé');break;
+  case 'ft':F.t=v;if(F.a>=S.n)F.a=0;if(F.b>=S.n||F.b===F.a)F.b=F.a===0?Math.min(1,S.n-1):0;break;
+  case 'fk':F.k=+v;break;
+  case 'fset':{const i=+v;F.set=F.set.includes(i)?F.set.filter(x=>x!==i):F.set.concat(i).sort();break}
+  case 'key':{const inp=document.getElementById('fx');let s=F.x.trim();
+   if(v==='⌫'){const parts=s.split(/\s+/);parts.pop();s=parts.join(' ')}
+   else s=(s+' '+v).trim().replace(/\( /g,'(').replace(/ \)/g,')');
+   F.x=s;if(inp)inp.value=s;updPreview();return}
+  case 'add':{const r=Object.assign({id:uid(),on:true},F,{set:F.set.slice()});if(ruleFn(r).err)return;S.rules.push(r);if(F.t==='expr')F.x='';toast('Contrainte ajoutée');break}
+  case 'toggle':{const r=S.rules.find(x=>x.id===el.dataset.id);r.on=!r.on;break}
+  case 'del':S.rules=S.rules.filter(x=>x.id!==el.dataset.id);break;
+  case 'tt':{const tt=getTT(),m=+el.dataset.m;tt[m]=(tt[m]+1)%3;break}
+  case 'ttfrom':{const C=compute();S.tt=C.rows.map(r=>r.ok?1:0);toast('Résultat repris');break}
+  case 'ttclear':S.tt=null;break;
+  case 'ttrule':{const tt=getTT(),o=[],d=[];tt.forEach((x,m)=>{if(x===1)o.push(m);else if(x===2)d.push(m)});
+   const f=fmt(minimize(S.n,o,d),S.n);S.rules.push({id:uid(),on:true,t:'expr',x:f.parse,a:0,b:1,k:1,set:[0,1,2,3]});page='regles';toast('Ajoutée aux contraintes');break}
+  case 'menu':sheet();return;
+  case 'close':closeSheet();return;
+  case 'save':{const i=SAVED.findIndex(s=>s.name===S.title);const it={name:S.title||'Sans titre',date:new Date().toLocaleDateString('fr-FR'),data:JSON.parse(JSON.stringify(S))};
+   if(i>=0)SAVED[i]=it;else SAVED.unshift(it);persist();sheet();toast('Scénario enregistré');return}
+  case 'load':S=norm(SAVED[+v].data);closeSheet();page='resultat';toast('Scénario chargé');break;
+  case 'unsave':if(el.dataset.arm){SAVED.splice(+v,1);persist();sheet();toast('Scénario supprimé')}else{el.dataset.arm='1';el.textContent='Sûr ?';el.style.color='var(--bad)';el.style.width='auto';setTimeout(()=>{if(el.isConnected){delete el.dataset.arm;el.textContent='✕';el.style.color='';el.style.width=''}},2500)}return;
+  case 'new':S=BLANK();S.rules=[];closeSheet();page='choix';break;
+  case 'dup':S=norm(S);S.title=(S.title||'Décision')+' (copie)';closeSheet();page='choix';toast('Copie créée');break;
+  case 'share':share();return;
+ }
+ persist();render();
+});
+document.addEventListener('input',e=>{
+ const el=e.target;
+ if(el.dataset.bind==='title'){S.title=el.value;document.getElementById('sub').textContent=(S.title||'Décision')+' · '+(1<<S.n)+' combinaisons';persist()}
+ else if(el.dataset.bind==='var'){S.vars[+el.dataset.i]=el.value;persist()}
+ else if(el.dataset.form){const k=el.dataset.form;F[k]=k==='x'?el.value:+el.value;if(k!=='x'&&el.tagName==='SELECT'){render();return}updPreview()}
+});
+document.addEventListener('change',e=>{const el=e.target;if(el.dataset.form&&el.tagName==='SELECT'){F[el.dataset.form]=+el.value;render()}});
+
+function share(){
+ const C=compute(),f=fmt(C.min,C.n);
+ const lines=[`Boole · ${S.title}`,`${C.valid.length}/${C.N} combinaisons valides`,'',
+  'Contraintes :',...S.rules.filter(r=>r.on&&!C.errs[r.id]).map((r,i)=>'  '+(i+1)+'. '+RT[r.t].txt(r).replace(/<[^>]+>/g,'')),'',
+  'Solutions :',...C.rows.filter(r=>r.ok).map(r=>'  • '+(r.b.map((v,i)=>v?nm(i):null).filter(Boolean).join(' + ')||'(aucun choix)')),'',
+  'Règle optimisée : '+f.alg];
+ const text=lines.join('\n');
+ const copy=()=>{try{navigator.clipboard.writeText(text).then(()=>toast('Résultat copié'),()=>toast('Copie impossible'))}catch(e){toast('Copie impossible')}};
+ if(navigator.share)navigator.share({title:'Boole · '+S.title,text}).catch(e=>{if(e&&e.name!=='AbortError')copy()});else copy();
+}
+
+render();
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+</script>
+</body>
+</html>
