@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Boole</title>
-<meta name="claude:search" content="Application mobile de logique booléenne pour prendre des décisions. On nomme jusqu’à 4 choix (16 combinaisons), on ajoute des contraintes (si… alors, l’un ou l’autre, au moins k, formule libre) et on obtient les combinaisons valides, une règle simplifiée par Quine–McCluskey et un tableau de Karnaugh. Thème sombre bleu marine, orange et vert.">
+<meta name="claude:search" content="Application mobile de logique de Boole pour décider, avec deux modes : sans chiffres (quelles combinaisons oui/non sont possibles selon des contraintes) et avec chiffres (quelle combinaison donne le meilleur résultat, comme un tableau Excel avec SOMMEPROD). Jusqu’à 4 choix et 16 combinaisons. On saisit chaque choix avec son montant (contribution, gain, coût), on ajoute des contraintes (obligatoire, exclu, budget, si… alors) et l’appli calcule le résultat de chaque combinaison et désigne la meilleure. Thème sombre bleu marine, orange et vert.">
 <meta name="theme-color" content="#0d1526">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -14,22 +14,22 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-:root{--bg:#0d1526;--bg2:#1a2035;--card:#1e2d4a;--card2:#26385c;--line:rgba(160,176,200,.14);--acc:#f5a623;--ok:#2ecc71;--txt:#fff;--mute:#a0b0c8;--dim:#6b7c99;--bad:#ff7a6b;--r:14px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0d1526;--bg2:#1a2035;--card:#1e2d4a;--line:rgba(160,176,200,.14);--acc:#f5a623;--ok:#2ecc71;--txt:#fff;--mute:#a0b0c8;--dim:#6b7c99;--bad:#ff7a6b;--r:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif}
 button{font:inherit;cursor:pointer}
-header{position:sticky;top:0;z-index:5;background:rgba(13,21,38,.93);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+header{position:sticky;top:0;z-index:5;background:rgba(13,21,38,.94);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--line)}
 .logo{width:36px;height:36px;flex:none}
-header .t{flex:1;min-width:0}
-header .t b{display:block;font-size:17px;letter-spacing:.02em}
+header .t{flex:1}
+header .t b{display:block;font-size:17px}
 header .t span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.icon-btn{background:var(--card);border:1px solid var(--line);color:var(--mute);width:40px;height:40px;border-radius:11px;display:grid;place-items:center}
+.icon-btn{background:var(--card);border:1px solid var(--line);color:var(--mute);width:42px;height:42px;border-radius:11px;display:grid;place-items:center;flex:none}
 main{padding:14px 16px calc(100px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 nav{position:fixed;z-index:6;bottom:0;left:0;right:0;display:flex;background:rgba(26,32,53,.97);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;background:none;border:0;color:var(--dim);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;position:relative}
+nav button{flex:1;background:none;border:0;color:var(--dim);font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0}
 nav button svg{width:23px;height:23px}
 nav button.on{color:var(--acc)}
-nav .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--ok);color:#0d1526;font-size:10px;font-weight:800;border-radius:9px;padding:0 5px;min-width:17px}
 h2{font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--mute);margin:20px 2px 8px;font-weight:700}
 h2:first-child{margin-top:4px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
@@ -37,89 +37,92 @@ h2:first-child{margin-top:4px}
 input,select{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px 12px;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
 select{background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
 input:focus,select:focus{border-color:var(--acc)}
-input:disabled{opacity:.35}
-label.f{display:block;font-size:12px;color:var(--mute);margin:10px 2px 5px;font-weight:600}
-.btn{background:var(--acc);color:#0d1526;border:0;border-radius:11px;padding:12px 16px;font-weight:700;font-size:15px}
+input.num{text-align:right;font-variant-numeric:tabular-nums}
+label.f{display:block;font-size:12px;color:var(--mute);margin:12px 2px 5px;font-weight:600}
+.btn{background:var(--acc);color:#0d1526;border:0;border-radius:11px;padding:13px 16px;font-weight:700;font-size:15px}
 .btn.ghost{background:transparent;color:var(--acc);border:1px solid rgba(245,166,35,.45)}
-.btn.sm{padding:8px 12px;font-size:13px;border-radius:9px}
+.btn.sm{padding:9px 12px;font-size:13px;border-radius:9px}
 .btn.full{width:100%}
 .btn:disabled{opacity:.4}
 .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.seg button{background:var(--bg2);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:9px 2px;font-weight:800;font-size:17px}
+.seg.two{grid-template-columns:1fr 1fr}
+.seg button{background:var(--bg2);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:9px 2px;font-weight:800;font-size:16px;min-height:44px}
 .seg button small{display:block;font-weight:500;font-size:10.5px;opacity:.85}
 .seg button.on{background:var(--acc);color:#0d1526;border-color:var(--acc)}
-.letter{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--bg2);color:var(--acc);font-weight:800;font-size:13px;flex:none;border:1px solid var(--line)}
-.row{display:flex;gap:10px;align-items:center}
-.row+.row{margin-top:8px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 10px;font-size:13px;background:var(--bg2);color:var(--dim);border:1px solid var(--line);text-decoration:line-through;text-decoration-color:rgba(107,124,153,.6)}
-.chip.y{background:rgba(46,204,113,.14);color:var(--ok);border-color:rgba(46,204,113,.38);text-decoration:none;font-weight:600}
-.stat{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-.stat b{font-size:46px;line-height:1;color:var(--ok);font-variant-numeric:tabular-nums}
-.stat b.zero{color:var(--bad)}
-.stat span{color:var(--mute)}
-.bar{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden;margin-top:10px}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),#7be3a6);border-radius:3px}
-.formula{font-family:var(--mono);background:var(--bg2);border-radius:10px;padding:12px;color:var(--acc);font-size:15px;word-break:break-word;border:1px solid var(--line)}
-.plain{margin-top:8px;font-size:14.5px;color:var(--txt)}
-.plain em{font-style:normal;color:var(--acc);font-weight:700}
-.note{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:9px 0;border-top:1px solid var(--line)}
-.note:first-child{border-top:0;padding-top:0}
-.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:var(--ok)}
-.dot.o{background:var(--acc)}.dot.r{background:var(--bad)}.dot.g{background:var(--dim)}
+.letter{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--bg2);color:var(--acc);font-weight:800;font-size:13px;flex:none;border:1px solid var(--line)}
+.item{padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0;padding-top:0}.item:last-child{padding-bottom:0}
+.item .top{display:flex;gap:10px;align-items:center}
+.item .vals{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0 0 40px}
+.item .vals.two{grid-template-columns:1fr 1fr}
+.item .vals label{font-size:11.5px;color:var(--mute);font-weight:600;display:block;margin:0 2px 4px}
+.numrow{display:flex;gap:6px}
+.pm{width:44px;flex:none;background:var(--bg2);border:1px solid var(--line);color:var(--acc);border-radius:10px;font-weight:800;font-size:18px}
+.sw-row{display:flex;align-items:center;gap:12px;margin-top:12px}
+.sw-row span{flex:1;font-size:14.5px}
+.tg{width:48px;height:28px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);position:relative;flex:none;padding:0}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--dim);transition:.15s}
+.tg.on{background:rgba(46,204,113,.25);border-color:rgba(46,204,113,.5)}
+.tg.on::after{left:23px;background:var(--ok)}
 .rule{display:flex;gap:10px;align-items:center}
-.rule .txt{flex:1;min-width:0;font-size:14.5px}
+.rule .txt{flex:1;font-size:14.5px}
 .rule .txt small{display:block;color:var(--dim);font-size:12px;margin-top:2px}
 .rule .txt small.err{color:var(--bad)}
-.rule .txt small.red{color:var(--acc)}
 .rule.off .txt{opacity:.45}
-.rule .num{font-size:12px;font-weight:800;color:var(--dim);width:18px;flex:none}
-.tg{width:44px;height:26px;border-radius:13px;background:var(--bg2);border:1px solid var(--line);position:relative;flex:none;padding:0}
-.tg::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--dim);transition:.15s}
-.tg.on{background:rgba(46,204,113,.25);border-color:rgba(46,204,113,.5)}
-.tg.on::after{left:21px;background:var(--ok)}
-.x{background:none;border:0;color:var(--dim);width:32px;height:32px;border-radius:8px;flex:none;font-size:18px}
+.x{background:none;border:0;color:var(--dim);width:36px;height:36px;border-radius:8px;flex:none;font-size:18px}
 .types{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.types button{background:var(--bg2);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:8px 4px;font-size:12px;font-weight:600;line-height:1.2}
-.types button b{display:block;font-family:var(--mono);color:var(--acc);font-size:15px;margin-bottom:2px}
+.types button{background:var(--bg2);border:1px solid var(--line);color:var(--mute);border-radius:10px;padding:9px 4px;font-size:12.5px;font-weight:600;line-height:1.2;min-height:44px}
 .types button.on{border-color:var(--acc);color:var(--txt);background:rgba(245,166,35,.12)}
-.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
-.pad button{background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:10px 0;font-weight:700;font-size:13px}
-.pad button.v{color:var(--acc)}
-.pad button.op{color:var(--ok)}
-.preview{font-size:13px;margin-top:8px;min-height:19px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.preview{font-size:13px;margin-top:10px;min-height:19px}
 .preview.ok{color:var(--ok)}.preview.ko{color:var(--bad)}
-.combo{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
-.combo:first-child{border-top:0;padding-top:2px}
-.combo .n{font-family:var(--mono);font-size:12px;color:var(--dim);width:34px;flex:none;padding-top:5px}
-.combo .why{font-size:12.5px;color:var(--bad);margin-top:5px}
-details{margin-top:4px}
-summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14px;list-style:none;padding:4px 0}
-summary::-webkit-details-marker{display:none}
-summary::before{content:"▸ ";color:var(--acc)}
-details[open] summary::before{content:"▾ "}
-.km{overflow-x:auto}
-.km table{border-collapse:separate;border-spacing:5px;margin:0 auto}
-.km th{font-family:var(--mono);font-size:12px;color:var(--mute);font-weight:600;padding:0 4px}
-.km th.corner{color:var(--acc);font-size:11px}
-.km td{width:54px;height:46px;border-radius:10px;text-align:center;font-family:var(--mono);font-weight:800;font-size:17px;background:var(--bg2);color:var(--dim);border:1px solid var(--line);position:relative}
-.km td.v1{background:rgba(46,204,113,.2);color:var(--ok);border-color:rgba(46,204,113,.45)}
-.km td.vx{background:rgba(245,166,35,.12);color:var(--acc);border-color:rgba(245,166,35,.35)}
-.km td.ed{cursor:pointer}
-.km td sub{position:absolute;right:4px;bottom:2px;font-size:9px;color:var(--dim);font-weight:500}
-.tt{width:100%;border-collapse:collapse;font-size:14px}
-.tt th{font-size:11px;color:var(--mute);font-weight:700;text-align:center;padding:6px 2px;border-bottom:1px solid var(--line);max-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tt td{text-align:center;padding:4px 2px;border-bottom:1px solid var(--line);font-family:var(--mono)}
-.tt td.b1{color:var(--ok);font-weight:800}.tt td.b0{color:var(--dim)}
-.tt .o{width:46px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--bg2);color:var(--dim);font-family:var(--mono);font-weight:800}
-.tt .o.v1{background:rgba(46,204,113,.2);color:var(--ok);border-color:rgba(46,204,113,.45)}
-.tt .o.vx{background:rgba(245,166,35,.14);color:var(--acc);border-color:rgba(245,166,35,.4)}
+.empty{text-align:center;color:var(--mute);padding:18px 10px;font-size:14.5px}
+.best{background:linear-gradient(160deg,rgba(46,204,113,.16),rgba(30,45,74,1) 60%);border-color:rgba(46,204,113,.4)}
+.best .k{font-size:11px;font-weight:800;letter-spacing:.07em;color:var(--ok)}
+.best h3{margin:4px 0 10px;font-size:20px;line-height:1.25}
+.big{font-size:38px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;margin:2px 0}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;border-radius:999px;padding:4px 11px;font-size:13.5px;background:var(--bg2);color:var(--mute);border:1px solid var(--line)}
+.chip.y{background:rgba(46,204,113,.14);color:var(--ok);border-color:rgba(46,204,113,.38);font-weight:600}
+.ln{display:flex;gap:10px;align-items:flex-start;margin-top:8px}.ln>span{width:70px;flex:none;font-size:12.5px;color:var(--mute);padding-top:5px}
+.calc{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:12px;font-variant-numeric:tabular-nums}
+.calc td{padding:6px 0;border-top:1px solid var(--line)}
+.calc tr:first-child td{border-top:0}
+.calc td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
+.calc tr.tot td{font-weight:800;border-top:2px solid var(--line)}
+.calc tr.off td{color:var(--dim)}
+.calc .op{color:var(--dim);font-size:12.5px}
+.note{font-size:14px;color:var(--mute);margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.note b{color:var(--txt)}
+.scroll{overflow-x:auto;margin:0 -4px}
+table.res{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+table.res th{font-size:11px;color:var(--mute);font-weight:700;text-align:center;padding:6px 3px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.res th:first-child{text-align:left}
+table.res th:last-child,table.res td:last-child{text-align:right;padding-right:4px}
+table.res td{padding:9px 3px;border-bottom:1px solid var(--line);text-align:center;vertical-align:top}
+table.res td:first-child{text-align:left;font-size:13px}
+table.res td:last-child{font-weight:700;white-space:nowrap}
+table.res td small{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+table.res td small.ko{color:var(--bad)}
+table.res .o1{color:var(--ok);font-weight:700}.res .o0{color:var(--dim)}
+table.res tr.bst td{background:rgba(46,204,113,.12)}
+table.res tr.bst td:first-child{border-left:3px solid var(--ok)}
+table.res tr.ko td{opacity:.5}
+.pick{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.pick:first-child{border-top:0;padding-top:0}
+.pick .nm{flex:1;font-weight:600}
+.pick .nm small{display:block;color:var(--mute);font-weight:400;font-size:12.5px;font-variant-numeric:tabular-nums}
+.yn{display:flex;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:3px;flex:none}
+.yn button{border:0;background:none;color:var(--dim);font-weight:700;padding:8px 13px;border-radius:8px;min-height:38px}
+.yn button.y.on{background:var(--ok);color:#0d1526}
+.yn button.n.on{background:var(--dim);color:#0d1526}
+.status{margin-top:12px;font-size:14px;font-weight:600}
+.status.ok{color:var(--ok)}.status.ko{color:var(--bad)}
 .ex{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .ex button{text-align:left;background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:11px;font-size:14px;font-weight:600}
 .ex button small{display:block;color:var(--mute);font-weight:500;font-size:12px;margin-top:2px}
 .ex button i{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--acc);display:block;margin-bottom:3px}
-.empty{text-align:center;color:var(--mute);padding:22px 10px;font-size:14.5px}
 .sheet-bg{position:fixed;inset:0;background:rgba(5,10,20,.6);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--bg2);width:100%;max-width:720px;border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto;border-top:1px solid var(--line)}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--dim);margin:0 auto 12px;opacity:.6}
@@ -128,135 +131,193 @@ details[open] summary::before{content:"▾ "}
 .sv button.l small{display:block;color:var(--dim);font-size:12px}
 .toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ok);color:#0d1526;font-weight:700;padding:10px 16px;border-radius:12px;z-index:30;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.legend{font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.6}
-.legend b{color:var(--acc);font-family:var(--mono)}
-.chip.n{text-decoration:none;color:var(--mute)}
-.chip.f{text-decoration:none;color:var(--acc);border-color:rgba(245,166,35,.4);background:rgba(245,166,35,.1);font-weight:600}
+.sample{font-size:11.5px;color:var(--dim);margin:6px 2px 0}
+
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:4px;margin-bottom:6px}
+.mode button{border:0;background:none;color:var(--mute);border-radius:10px;padding:10px 6px;font-weight:700;font-size:15px;line-height:1.2}
+.mode button small{display:block;font-weight:500;font-size:11.5px;opacity:.85;margin-top:2px}
+.mode button.on{background:var(--acc);color:#0d1526}
+.chip.n{color:var(--mute)}
+.chip.f{color:var(--acc);border-color:rgba(245,166,35,.4);background:rgba(245,166,35,.1);font-weight:600}
+.chip.sel{cursor:pointer}
 .case{padding:12px 0;border-top:1px solid var(--line)}.case:first-child{border-top:0;padding-top:0}.case:last-child{padding-bottom:0}
 .case .k{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--acc)}
-.case h3{margin:3px 0 8px;font-size:18px;line-height:1.25}
-.ln{display:flex;gap:10px;align-items:flex-start;margin-top:7px}.ln>span{width:82px;flex:none;font-size:12.5px;color:var(--mute);padding-top:5px}
-.combo.sol{display:block}
+.case h3{margin:3px 0 6px;font-size:18px;line-height:1.25}
+.stat{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.stat b{font-size:46px;line-height:1;color:var(--ok);font-variant-numeric:tabular-nums}
+.stat b.zero{color:var(--bad)}
+.stat span{color:var(--mute)}
+.bar{height:6px;border-radius:3px;background:var(--bg2);overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--ok);border-radius:3px}
+.nt{display:flex;gap:10px;align-items:flex-start;font-size:14px;padding:9px 0;border-top:1px solid var(--line)}
+.nt:first-child{border-top:0;padding-top:0}.nt:last-child{padding-bottom:0}
+.dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:none;background:var(--ok)}
+.dot.o{background:var(--acc)}.dot.r{background:var(--bad)}.dot.g{background:var(--dim)}
+.combo{padding:10px 0;border-top:1px solid var(--line)}
+.combo:first-child{border-top:0;padding-top:0}.combo:last-child{padding-bottom:0}
 .sans{font-size:12.5px;color:var(--dim);margin-top:5px}
-details summary{padding:2px 0}
+.why{font-size:12.5px;color:var(--bad);margin-top:5px}
+details summary{cursor:pointer;color:var(--mute);font-weight:600;font-size:14.5px;list-style:none;padding:2px 0;min-height:28px}
+details summary::-webkit-details-marker{display:none}
+details summary::before{content:"▸ ";color:var(--acc)}
+details[open] summary::before{content:"▾ "}
+details[open] summary{margin-bottom:10px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg2);border-radius:10px;padding:12px;color:var(--acc);font-size:15px;word-break:break-word;border:1px solid var(--line)}
+.km{overflow-x:auto}
+.km table{border-collapse:separate;border-spacing:5px;margin:0 auto}
+.km th{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:var(--mute);font-weight:600;padding:0 4px}
+.km th.corner{color:var(--acc);font-size:11px}
+.km td{width:50px;height:44px;border-radius:10px;text-align:center;font-family:ui-monospace,Menlo,monospace;font-weight:800;font-size:17px;background:var(--bg2);color:var(--dim);border:1px solid var(--line);position:relative}
+.km td.v1{background:rgba(46,204,113,.2);color:var(--ok);border-color:rgba(46,204,113,.45)}
+.km td sub{position:absolute;right:4px;bottom:2px;font-size:9px;color:var(--dim);font-weight:500}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:8px}
+.pad button{background:var(--bg2);border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:10px 0;font-weight:700;font-size:13px;min-height:42px}
+.pad button.v{color:var(--acc)}.pad button.op{color:var(--ok)}
+.legend{font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.6}
+.legend b{color:var(--acc)}
+.verdict{font-size:26px;font-weight:800;margin:0}
+.verdict.ok{color:var(--ok)}.verdict.ko{color:var(--bad)}
 </style>
 </head>
 <body>
 <header>
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#1e2d4a"/><rect x="12" y="12" width="18" height="18" rx="4" fill="#2ecc71"/><rect x="34" y="12" width="18" height="18" rx="4" fill="#f5a623"/><rect x="12" y="34" width="18" height="18" rx="4" fill="#2ecc71"/><rect x="34" y="34" width="18" height="18" rx="4" fill="#0d1526" stroke="#6b7c99" stroke-width="2"/></svg>
-  <div class="t"><b>Boole</b><span id="sub">Décideur logique</span></div>
+  <div class="t"><b>Boole</b><span id="sub">Décider avec Boole</span></div>
   <button class="icon-btn" data-act="share" aria-label="Partager le résultat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
   <button class="icon-btn" data-act="menu" aria-label="Scénarios"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 </header>
 <main id="main"></main>
 <nav id="nav">
-  <button data-page="choix"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="7" height="7" rx="2"/><rect x="14" y="4" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Choix</button>
+  <button data-page="donnees"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Données</button>
   <button data-page="regles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Contraintes</button>
-  <button data-page="resultat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Résultat<span class="badge" id="badge"></span></button>
-  <button data-page="opti"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>Optimiser</button>
+  <button data-page="simuler"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/></svg>Mon choix</button>
+  <button data-page="resultat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Résultat</button>
 </nav>
 <div id="overlay"></div>
 
 <script>
 'use strict';
-/* ====================== Données ====================== */
-const LET='ABCD', KEY='boole.v1';
+{
+const LET='ABCD', KEY='boole.v3';
 const uid=()=>Math.random().toString(36).slice(2,9);
+const ALL=[0,1,2,3];
 const EXAMPLES=[
- {tag:'PRO',name:'Réunion d’équipe',desc:'Présentiel, visio, salle, traiteur',data:{title:'Réunion d’équipe',n:4,vars:['Présentiel','Visio','Salle réservée','Traiteur'],rules:[
-   {t:'or',a:0,b:1},{t:'imp',a:0,b:2},{t:'imp',a:3,b:0},{t:'imp',a:2,b:0}]}},
- {tag:'PRO',name:'Dossier complet',desc:'Pièces obligatoires et alternatives',data:{title:'Validation de dossier',n:4,vars:['Pièce d’identité','Justificatif','Signature','Paiement'],rules:[
-   {t:'expr',x:'A ET C ET (B OU D)'}]}},
- {tag:'QUOTIDIEN',name:'Sortie du soir',desc:'Ciné, resto, baby-sitter, voiture',data:{title:'Sortie du soir',n:4,vars:['Cinéma','Restaurant','Baby-sitter','Voiture'],rules:[
-   {t:'or',a:0,b:1},{t:'eq',a:2,b:0},{t:'imp',a:0,b:3},{t:'max',k:3,set:[0,1,2,3]}]}},
- {tag:'QUOTIDIEN',name:'Week-end',desc:'Train ou voiture, hôtel ou camping',data:{title:'Week-end',n:4,vars:['Train','Voiture','Hôtel','Camping'],rules:[
-   {t:'xor',a:0,b:1},{t:'xor',a:2,b:3},{t:'imp',a:3,b:1}]}}
+ {mode:'logic',tag:'QUOTIDIEN',name:'Partir en week-end',desc:'Train ou voiture, hôtel ou camping',data:{title:'Partir en week-end',n:4,items:[{name:'Train'},{name:'Voiture'},{name:'Hôtel'},{name:'Camping'}],
+   rules:[{t:'xor',a:0,b:1},{t:'xor',a:2,b:3},{t:'imp',a:3,b:1}]}},
+ {mode:'logic',tag:'QUOTIDIEN',name:'Repas du soir',desc:'Cuisiner, livraison, restaurant, invités',data:{title:'Repas du soir',n:4,items:[{name:'Cuisiner'},{name:'Livraison'},{name:'Restaurant'},{name:'Invités'}],
+   rules:[{t:'exa',k:1,set:[0,1,2]},{t:'nand',a:3,b:1}]}},
+ {mode:'logic',tag:'PRO',name:'Réunion d’équipe',desc:'Présentiel, visio, salle, traiteur',data:{title:'Réunion d’équipe',n:4,items:[{name:'Présentiel'},{name:'Visio'},{name:'Salle réservée'},{name:'Traiteur'}],
+   rules:[{t:'or',a:0,b:1},{t:'imp',a:0,b:2},{t:'imp',a:3,b:0}]}},
+ {mode:'logic',tag:'PRO',name:'Dossier complet',desc:'Pièces obligatoires et au choix',data:{title:'Dossier complet',n:4,items:[{name:'Pièce d’identité'},{name:'Justificatif'},{name:'Signature'},{name:'Paiement'}],
+   rules:[{t:'keep',a:0},{t:'keep',a:2},{t:'or',a:1,b:3}]}},
+ {mode:'calc',tag:'PRO',name:'LCP : supprimer des produits ?',desc:'Contributions et charges fixes indirectes',data:{title:'LCP – suppression de produits',n:3,valLabel:'Contribution',goal:'max',fixed:7700000,fixedLabel:'Charges fixes indirectes',
+   items:[{name:'Produit A',val:5500000},{name:'Produit B',val:1250000},{name:'Produit C',val:-300000}],rules:[]}},
+ {mode:'calc',tag:'PRO',name:'Choix d’investissements',desc:'4 projets, budget de 100 000 €',data:{title:'Choix d’investissements',n:4,valLabel:'VAN',goal:'max',useCost:true,costLabel:'Coût',
+   items:[{name:'Projet A',val:18000,cost:50000},{name:'Projet B',val:15000,cost:40000},{name:'Projet C',val:12000,cost:30000},{name:'Projet D',val:9000,cost:25000}],rules:[{t:'budget',x:100000}]}},
+ {mode:'calc',tag:'QUOTIDIEN',name:'Sorties du mois',desc:'Le plus de plaisir pour 120 €',data:{title:'Sorties du mois',n:4,valLabel:'Plaisir (note /10)',goal:'max',useCost:true,costLabel:'Prix',
+   items:[{name:'Concert',val:8,cost:60},{name:'Restaurant',val:7,cost:45},{name:'Cinéma',val:5,cost:12},{name:'Parc d’attractions',val:9,cost:80}],rules:[{t:'budget',x:120}]}},
+ {mode:'calc',tag:'QUOTIDIEN',name:'Abonnements',desc:'Payer le moins possible',data:{title:'Abonnements du foyer',n:4,valLabel:'Prix par mois',goal:'min',
+   items:[{name:'Box internet',val:35},{name:'Forfait mobile',val:20},{name:'Bouquet TV',val:15},{name:'Streaming',val:13}],rules:[{t:'keep',a:0},{t:'or',a:2,b:3}]}}
 ];
-const BLANK=()=>({title:'Ma décision',n:3,vars:['Option A','Option B','Option C','Option D'],rules:[],tt:null});
-function norm(d){d=JSON.parse(JSON.stringify(d));d.vars=(d.vars||[]).concat(['Option A','Option B','Option C','Option D'].slice((d.vars||[]).length)).slice(0,4);
- d.n=Math.min(4,Math.max(1,d.n||3));d.rules=(d.rules||[]).map(r=>Object.assign({id:uid(),on:true,a:0,b:1,k:1,set:[0,1,2,3],x:''},r));if(!d.tt)d.tt=null;return d}
+function norm(d,mode){d=JSON.parse(JSON.stringify(d));
+ d.mode=mode||d.mode||'logic';
+ const it=d.items||[];for(let i=0;i<4;i++)it[i]=Object.assign({name:'Choix '+LET[i],val:0,cost:0},it[i]||{});d.items=it.slice(0,4);
+ d.n=Math.min(4,Math.max(1,d.n||3));
+ d.valLabel=d.valLabel||'Montant';d.goal=d.goal||'max';d.fixed=d.fixed||0;d.fixedLabel=d.fixedLabel||'Montant fixe à déduire';d.useCost=!!d.useCost;d.costLabel=d.costLabel||'Coût';
+ d.rules=(d.rules||[]).map(r=>Object.assign({id:uid(),on:true,a:0,b:1,k:1,x:0,set:ALL.slice(),f:''},r));
+ if(!Array.isArray(d.pick))d.pick=[1,1,1,1];return d}
+const BLANK=m=>norm({title:'Ma décision',n:3,items:[],rules:[]},m);
 
-let S, SAVED=[];
+let S,SAVED=[];
 try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){S=norm(raw.cur);SAVED=raw.saved||[]}}catch(e){}
-if(!S)S=norm(EXAMPLES[2].data);
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({cur:S,saved:SAVED}))}catch(e){}}
+if(!S)S=norm(EXAMPLES[0].data,'logic');
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({cur:S,saved:SAVED}))}catch(e){}};
 
-let page='choix';
-let F={t:'imp',a:0,b:1,k:1,set:[0,1,2,3],x:''};
+let page='resultat',order='best';
+let F={t:'imp',a:0,b:1,k:1,x:'',set:ALL.slice(),f:''};
 
-/* ====================== Outils ====================== */
+/* ---------- outils ---------- */
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const nm=i=>(S.vars[i]||'').trim()||('Option '+LET[i]);
+const strip=h=>h.replace(/<[^>]+>/g,'').replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
+const NF=new Intl.NumberFormat('fr-FR',{maximumFractionDigits:2});
+const fmt=x=>NF.format(Math.round(x*100)/100).replace('-','−');
+const num=s=>{const v=parseFloat(String(s).replace(/[\s\u00a0\u202f]/g,'').replace(/[−–]/g,'-').replace(',','.'));return isFinite(v)?v:0};
+const nm=i=>(S.items[i].name||'').trim()||('Choix '+LET[i]);
 const V=i=>`<b>${esc(nm(i))}</b>`;
 const bitsOf=(m,n)=>{const b=[];for(let i=0;i<n;i++)b.push((m>>(n-1-i))&1);return b};
 const pop=x=>{let c=0;while(x){c+=x&1;x>>=1}return c};
+const list=(ix,sep)=>{const L=ix.map(i=>esc(nm(i)));return L.length<2?L.join(''):L.slice(0,-1).join(', ')+(sep||' et ')+L[L.length-1]};
+const sign=x=>x<0?'neg':x>0?'pos':'';
+const chipList=(ix,cls)=>`<div class="chips">${ix.map(i=>`<span class="chip ${cls}">${esc(nm(i))}</span>`).join('')}</div>`;
+const isCalc=()=>S.mode==='calc';
 
-/* ====================== Types de contraintes ====================== */
+/* ---------- contraintes ---------- */
+const setOf=r=>(r.set||ALL).filter(i=>i<S.n);
+const setTxt=r=>{const s=setOf(r);return s.length===S.n?'tous les choix':list(s,' et ')};
 const RT={
- must:{sym:'A',lab:'Obligatoire',ar:1,txt:r=>`${V(r.a)} est obligatoire`},
- forbid:{sym:'¬A',lab:'Exclu',ar:1,txt:r=>`${V(r.a)} est exclu`},
- imp:{sym:'A⇒B',lab:'Si… alors…',ar:2,txt:r=>`Si ${V(r.a)} alors ${V(r.b)}`},
- or:{sym:'A∨B',lab:'Au moins un',ar:2,txt:r=>`${V(r.a)} ou ${V(r.b)} (au moins un)`},
- xor:{sym:'A⊕B',lab:'L’un ou l’autre',ar:2,txt:r=>`Soit ${V(r.a)}, soit ${V(r.b)} (un seul)`},
- nand:{sym:'¬(A∧B)',lab:'Pas les deux',ar:2,txt:r=>`Pas ${V(r.a)} et ${V(r.b)} ensemble`},
- eq:{sym:'A⇔B',lab:'Ensemble',ar:2,txt:r=>`${V(r.a)} et ${V(r.b)} vont ensemble (les deux ou aucun)`},
- min:{sym:'≥k',lab:'Au moins k',ar:'k',txt:r=>`Au moins <b>${r.k}</b> parmi ${setTxt(r)}`},
- max:{sym:'≤k',lab:'Au plus k',ar:'k',txt:r=>`Au plus <b>${r.k}</b> parmi ${setTxt(r)}`},
- exa:{sym:'=k',lab:'Exactement k',ar:'k',txt:r=>`Exactement <b>${r.k}</b> parmi ${setTxt(r)}`},
- expr:{sym:'ƒ(x)',lab:'Formule libre',ar:'x',txt:r=>`<span style="font-family:var(--mono);color:var(--acc)">${esc(r.x)}</span>`}
+ keep:{lab:'Obligatoire',ar:1,txt:r=>`${V(r.a)} est obligatoire (oui)`},
+ drop:{lab:'Exclu',ar:1,txt:r=>`${V(r.a)} est exclu (non)`},
+ imp:{lab:'Si… alors…',ar:2,txt:r=>`Si ${V(r.a)}, alors ${V(r.b)} aussi`},
+ or:{lab:'Au moins un des deux',ar:2,txt:r=>`Au moins ${V(r.a)} ou ${V(r.b)}`},
+ xor:{lab:'Un seul des deux',ar:2,txt:r=>`Soit ${V(r.a)}, soit ${V(r.b)}, pas les deux`},
+ nand:{lab:'Pas les deux ensemble',ar:2,txt:r=>`Pas ${V(r.a)} et ${V(r.b)} ensemble`},
+ eq:{lab:'Les deux ou aucun',ar:2,txt:r=>`${V(r.a)} et ${V(r.b)} vont ensemble (les deux ou aucun)`},
+ exa:{lab:'Exactement k parmi',ar:'k',txt:r=>`Exactement <b>${r.k}</b> parmi ${setTxt(r)}`},
+ min:{lab:'Au moins k parmi',ar:'k',txt:r=>`Au moins <b>${r.k}</b> parmi ${setTxt(r)}`},
+ max:{lab:'Au plus k parmi',ar:'k',txt:r=>`Au plus <b>${r.k}</b> parmi ${setTxt(r)}`},
+ budget:{lab:'Budget maximum',ar:'x',calc:1,txt:r=>`${esc(S.costLabel)} total au maximum <b>${fmt(r.x)}</b>`},
+ floor:{lab:'Résultat minimum',ar:'x',calc:1,txt:r=>`Résultat au moins <b>${fmt(r.x)}</b>`},
+ ceil:{lab:'Résultat maximum',ar:'x',calc:1,txt:r=>`Résultat au plus <b>${fmt(r.x)}</b>`},
+ expr:{lab:'Formule (expert)',ar:'f',txt:r=>`<span style="font-family:ui-monospace,Menlo,monospace;color:var(--acc)">${esc(r.f)}</span>`}
 };
-function setTxt(r){const s=r.set.filter(i=>i<S.n);return s.length===S.n?'tous les choix':s.map(V).join(', ')}
-
 function ruleFn(r){
- const n=S.n, bad=i=>i==null||i>=n;
- const def=RT[r.t]; if(!def) return {err:'Type inconnu'};
- if(def.ar===1){if(bad(r.a))return{err:'Choix inactif'};}
- if(def.ar===2){if(bad(r.a)||bad(r.b))return{err:'Choix inactif'};if(r.a===r.b)return{err:'Choisir deux options différentes'};}
+ const n=S.n,def=RT[r.t];if(!def)return{err:'Type inconnu'};
+ if(def.calc&&!isCalc())return{err:'Seulement en mode « Avec chiffres »'};
+ const bad=i=>i==null||i>=n;
+ if(def.ar===1&&bad(r.a))return{err:'Choix inactif'};
+ if(def.ar===2){if(bad(r.a)||bad(r.b))return{err:'Choix inactif'};if(r.a===r.b)return{err:'Choisissez deux choix différents'}}
  const a=r.a,b=r.b;
  switch(r.t){
-  case 'must':return{fn:x=>!!x[a]};
-  case 'forbid':return{fn:x=>!x[a]};
-  case 'imp':return{fn:x=>!x[a]||!!x[b]};
-  case 'or':return{fn:x=>!!(x[a]||x[b])};
-  case 'xor':return{fn:x=>x[a]!==x[b]};
-  case 'nand':return{fn:x=>!(x[a]&&x[b])};
-  case 'eq':return{fn:x=>x[a]===x[b]};
-  case 'min':case 'max':case 'exa':{
-   const s=r.set.filter(i=>i<n);if(!s.length)return{err:'Aucun choix sélectionné'};
-   const k=+r.k;return{fn:x=>{const c=s.reduce((t,i)=>t+x[i],0);return r.t==='min'?c>=k:r.t==='max'?c<=k:c===k}}}
-  case 'expr':try{return{fn:compileExpr(r.x,n)}}catch(e){return{err:e.message}}
+  case 'keep':return{fn:c=>!!c.b[a]};
+  case 'drop':return{fn:c=>!c.b[a]};
+  case 'imp':return{fn:c=>!c.b[a]||!!c.b[b]};
+  case 'or':return{fn:c=>!!(c.b[a]||c.b[b])};
+  case 'xor':return{fn:c=>c.b[a]!==c.b[b]};
+  case 'nand':return{fn:c=>!(c.b[a]&&c.b[b])};
+  case 'eq':return{fn:c=>c.b[a]===c.b[b]};
+  case 'exa':case 'min':case 'max':{const s=setOf(r);if(!s.length)return{err:'Sélectionnez au moins un choix'};
+   const k=+r.k;return{fn:c=>{const t=s.reduce((x,i)=>x+c.b[i],0);return r.t==='min'?t>=k:r.t==='max'?t<=k:t===k}}}
+  case 'budget':if(!S.useCost)return{err:'Activez « Ajouter un coût » dans Données'};return{fn:c=>c.cost<=r.x+1e-9};
+  case 'floor':return{fn:c=>c.res>=r.x-1e-9};
+  case 'ceil':return{fn:c=>c.res<=r.x+1e-9};
+  case 'expr':try{const f=compileExpr(r.f,n);return{fn:c=>f(c.b)}}catch(e){return{err:e.message}}
  }
 }
 
-/* ====================== Analyseur de formules ====================== */
-const KW={et:'AND',and:'AND',ou:'OR',or:'OR',non:'NOT',not:'NOT',pas:'NOT',xor:'XOR',oux:'XOR',vrai:'T',faux:'F',implique:'IMP',equivaut:'EQ'};
+/* ---------- formules (mode expert) ---------- */
+const KW={et:'AND',and:'AND',ou:'OR',or:'OR',non:'NOT',not:'NOT',pas:'NOT',xor:'XOR',oux:'XOR',vrai:'T',faux:'F'};
 function tokenize(src){
- const out=[];const re=/\s*(<->|<=>|->|=>|[⇔↔⇒→()&|!~^*+·∧∨¬⊕01]|[A-Za-zÀ-ÿ_]+)/y;
- let m;re.lastIndex=0;
+ const out=[],re=/\s*(<->|<=>|->|=>|[⇔↔⇒→()&|!~^*+·∧∨¬⊕01]|[A-Za-zÀ-ÿ_]+)/y;re.lastIndex=0;
  while(re.lastIndex<src.length){
-  const start=re.lastIndex;m=re.exec(src);
-  if(!m){if(/^\s*$/.test(src.slice(start)))break;throw new Error('Caractère inattendu : « '+src.slice(start).trim()[0]+' »')}
+  const st=re.lastIndex,m=re.exec(src);
+  if(!m){if(/^\s*$/.test(src.slice(st)))break;throw new Error('Caractère inattendu : « '+src.slice(st).trim()[0]+' »')}
   const s=m[1];
-  if(/^(<->|<=>|⇔|↔)$/.test(s))out.push({k:'EQ'});
-  else if(/^(->|=>|⇒|→)$/.test(s))out.push({k:'IMP'});
+  if(/^(<->|<=>|⇔|↔)$/.test(s))out.push({k:'EQ'});else if(/^(->|=>|⇒|→)$/.test(s))out.push({k:'IMP'});
   else if(s==='(')out.push({k:'LP'});else if(s===')')out.push({k:'RP'});
-  else if(/^[&*·∧]$/.test(s))out.push({k:'AND'});
-  else if(/^[|+∨]$/.test(s))out.push({k:'OR'});
-  else if(/^[!~¬]$/.test(s))out.push({k:'NOT'});
-  else if(/^[\^⊕]$/.test(s))out.push({k:'XOR'});
+  else if(/^[&*·∧]$/.test(s))out.push({k:'AND'});else if(/^[|+∨]$/.test(s))out.push({k:'OR'});
+  else if(/^[!~¬]$/.test(s))out.push({k:'NOT'});else if(/^[\^⊕]$/.test(s))out.push({k:'XOR'});
   else if(s==='1')out.push({k:'T'});else if(s==='0')out.push({k:'F'});
   else{const low=s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
    if(KW[low])out.push({k:KW[low]});
-   else if(/^[a-d]$/.test(low))out.push({k:'VAR',i:low.charCodeAt(0)-97,s:s.toUpperCase()});
-   else if(/^[A-D]{2,4}$/.test(s))[...s].forEach(c=>out.push({k:'VAR',i:c.charCodeAt(0)-65,s:c}));
-   else{const idx=S.vars.findIndex((v,i)=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z]/g,'')===low);
-    if(idx>=0)out.push({k:'VAR',i:idx,s});else throw new Error('Inconnu : « '+s+' » (utilisez A, B, C, D)')}}
+   else if(/^[a-d]$/.test(low))out.push({k:'VAR',i:low.charCodeAt(0)-97});
+   else if(/^[A-D]{2,4}$/.test(s))[...s].forEach(c=>out.push({k:'VAR',i:c.charCodeAt(0)-65}));
+   else throw new Error('Inconnu : « '+s+' » (utilisez A, B, C, D)')}
  }
  return out;
 }
 function compileExpr(src,n){
  const t=tokenize(src||'');if(!t.length)throw new Error('Formule vide');
- let p=0;const pk=()=>t[p]&&t[p].k, eat=k=>{if(pk()===k){p++;return true}return false};
+ let p=0;const pk=()=>t[p]&&t[p].k,eat=k=>{if(pk()===k){p++;return true}return false};
  const E=()=>{let l=I();while(eat('EQ')){const L=l,r=I();l=x=>L(x)===r(x)}return l};
  const I=()=>{const l=O();if(eat('IMP')){const r=I();return x=>!l(x)||r(x)}return l};
  const O=()=>{let l=X();while(eat('OR')){const L=l,r=X();l=x=>L(x)||r(x)}return l};
@@ -264,287 +325,331 @@ function compileExpr(src,n){
  const A=()=>{let l=N();for(;;){if(eat('AND')||['VAR','LP','NOT','T','F'].includes(pk())){const L=l,r=N();l=x=>L(x)&&r(x)}else break}return l};
  const N=()=>{if(eat('NOT')){const v=N();return x=>!v(x)}return P()};
  const P=()=>{const tk=t[p];if(!tk)throw new Error('Formule incomplète');
-  if(tk.k==='VAR'){p++;if(tk.i>=n)throw new Error(LET[tk.i]+' n’est pas actif (choix '+(tk.i+1)+' > '+n+')');const i=tk.i;return x=>!!x[i]}
+  if(tk.k==='VAR'){p++;if(tk.i>=n)throw new Error(LET[tk.i]+' n’est pas actif');const i=tk.i;return x=>!!x[i]}
   if(tk.k==='T'){p++;return()=>true}if(tk.k==='F'){p++;return()=>false}
   if(eat('LP')){const v=E();if(!eat('RP'))throw new Error('Parenthèse « ) » manquante');return v}
-  throw new Error('Élément inattendu');};
+  throw new Error('Formule mal construite')};
  const f=E();if(p<t.length)throw new Error(pk()==='RP'?'Parenthèse « ( » manquante':'Formule mal construite');
  return x=>!!f(x);
 }
-
-/* ====================== Minimisation (Quine–McCluskey exact) ====================== */
-function minimize(n,ones,dcs){
- const N=1<<n;
- if(!ones.length)return{zero:true,terms:[]};
- if(ones.length+dcs.length===N)return{one:true,terms:[]};
- let cur=[...new Set([...ones,...dcs])].map(m=>({v:m,k:0}));const primes=[];
- while(cur.length){
-  const used=new Set(),next=new Map();
-  for(let i=0;i<cur.length;i++)for(let j=i+1;j<cur.length;j++){
-   if(cur[i].k!==cur[j].k)continue;const d=cur[i].v^cur[j].v;
+function minimize(n,ones){
+ const N=1<<n;if(!ones.length)return{zero:true,terms:[]};if(ones.length===N)return{one:true,terms:[]};
+ let cur=ones.map(m=>({v:m,k:0}));const primes=[];
+ while(cur.length){const used=new Set(),next=new Map();
+  for(let i=0;i<cur.length;i++)for(let j=i+1;j<cur.length;j++){if(cur[i].k!==cur[j].k)continue;const d=cur[i].v^cur[j].v;
    if(d&&!(d&(d-1))){used.add(i);used.add(j);const v=cur[i].v&~d,k=cur[i].k|d;next.set(v+'|'+k,{v,k})}}
-  cur.forEach((c,i)=>{if(!used.has(i)&&!primes.some(q=>q.v===c.v&&q.k===c.k))primes.push(c)});
-  cur=[...next.values()];
- }
- const cov=(q,m)=>(m&~q.k)===q.v, lits=q=>n-pop(q.k);
- let chosen=[];
- ones.forEach(m=>{const ps=primes.filter(q=>cov(q,m));if(ps.length===1&&!chosen.includes(ps[0]))chosen.push(ps[0])});
- const left=ones.filter(m=>!chosen.some(q=>cov(q,m)));
- if(left.length){
-  const cand=primes.filter(q=>!chosen.includes(q)&&left.some(m=>cov(q,m)));let best=null;
-  const rec=(start,k,pick)=>{if(pick.length===k){if(left.every(m=>pick.some(q=>cov(q,m)))){const c=pick.reduce((s,q)=>s+lits(q),0);if(!best||c<best.c)best={set:pick.slice(),c}}return}
-   for(let i=start;i<cand.length;i++){pick.push(cand[i]);rec(i+1,k,pick);pick.pop()}};
-  for(let k=1;k<=cand.length&&!best;k++)rec(0,k,[]);
-  chosen=chosen.concat(best.set);
- }
- chosen.sort((a,b)=>lits(a)-lits(b)||b.v-a.v);
- return{terms:chosen,lits:chosen.reduce((s,q)=>s+lits(q),0)};
+  cur.forEach((c,i)=>{if(!used.has(i)&&!primes.some(q=>q.v===c.v&&q.k===c.k))primes.push(c)});cur=[...next.values()]}
+ const cov=(q,m)=>(m&~q.k)===q.v,lits=q=>n-pop(q.k);
+ let ch=[];ones.forEach(m=>{const ps=primes.filter(q=>cov(q,m));if(ps.length===1&&!ch.includes(ps[0]))ch.push(ps[0])});
+ const left=ones.filter(m=>!ch.some(q=>cov(q,m)));
+ if(left.length){const cand=primes.filter(q=>!ch.includes(q)&&left.some(m=>cov(q,m)));let best=null;
+  const rec=(st,k,pick)=>{if(pick.length===k){if(left.every(m=>pick.some(q=>cov(q,m)))){const c=pick.reduce((s,q)=>s+lits(q),0);if(!best||c<best.c)best={set:pick.slice(),c}}return}
+   for(let i=st;i<cand.length;i++){pick.push(cand[i]);rec(i+1,k,pick);pick.pop()}};
+  for(let k=1;k<=cand.length&&!best;k++)rec(0,k,[]);ch=ch.concat(best.set)}
+ ch.sort((a,b)=>lits(a)-lits(b)||b.v-a.v);
+ return{terms:ch,lits:ch.reduce((s,q)=>s+lits(q),0)};
 }
-function termLits(q,n){const L=[];for(let i=0;i<n;i++){const bit=1<<(n-1-i);if(q.k&bit)continue;L.push({i,pos:!!(q.v&bit)})}return L}
-function fmt(res,n){
- if(res.zero)return{alg:'0',plain:'<em>Aucune</em> combinaison ne convient.',parse:'FAUX'};
- if(res.one)return{alg:'1',plain:'<em>Toutes</em> les combinaisons conviennent : aucune contrainte réelle.',parse:'VRAI'};
- const alg=res.terms.map(q=>termLits(q,n).map(l=>(l.pos?'':'¬')+LET[l.i]).join('·')).join('  +  ');
- const parse=res.terms.map(q=>{const L=termLits(q,n).map(l=>(l.pos?'':'NON ')+LET[l.i]);return L.length>1&&res.terms.length>1?'('+L.join(' ET ')+')':L.join(' ET ')}).join(' OU ');
- const plain=res.terms.map(q=>termLits(q,n).map(l=>(l.pos?'':'sans ')+'<b>'+esc(nm(l.i))+'</b>').join(' <em>et</em> ')).join('<br><em>ou</em> ');
- return{alg,plain,parse};
-}
-
-/* ====================== Calcul ====================== */
-function compute(){
- const n=S.n,N=1<<n;
- const all=S.rules.map(r=>Object.assign({r},ruleFn(r)));
- const act=all.filter(x=>x.r.on&&x.fn);
- const rows=[];
- for(let m=0;m<N;m++){const b=bitsOf(m,n);const failed=act.filter(x=>!x.fn(b)).map(x=>x.r);rows.push({m,b,ok:!failed.length,failed})}
- const valid=rows.filter(r=>r.ok).map(r=>r.m);
- const red=new Set();
- if(act.length>1)act.forEach(x=>{const others=act.filter(y=>y!==x);if(rows.every(row=>others.every(y=>y.fn(row.b))===row.ok))red.add(x.r.id)});
- const nul=new Set();act.forEach(x=>{if(rows.every(row=>x.fn(row.b)))nul.add(x.r.id)});
- const errs={};all.forEach(x=>{if(x.err)errs[x.r.id]=x.err});
- const forced=[];
- if(valid.length)for(let i=0;i<n;i++){const vs=valid.map(m=>bitsOf(m,n)[i]);if(vs.every(v=>v))forced.push({i,v:1});else if(vs.every(v=>!v))forced.push({i,v:0})}
- return{n,N,rows,valid,act,red,nul,errs,forced,min:minimize(n,valid,[])};
-}
-
-/* ====================== Karnaugh ====================== */
-const GRAY={0:[0],1:[0,1],2:[0,1,3,2]};
-function kmap(n,vals,editable){
- if(n<2)return'';
- const rb=n>>1,cb=n-rb, R=GRAY[rb],C=GRAY[cb];
- const lab=(v,bits)=>v.toString(2).padStart(bits,'0');
- const rN=LET.slice(0,rb),cN=LET.slice(rb,n);
- let h=`<div class="km"><table><tr><th class="corner">${rN}\\${cN}</th>${C.map(c=>`<th>${lab(c,cb)}</th>`).join('')}</tr>`;
- R.forEach(r=>{h+=`<tr><th>${lab(r,rb)}</th>`;C.forEach(c=>{const m=(r<<cb)|c,v=vals[m];
-  h+=`<td class="${v===1?'v1':v===2?'vx':''}${editable?' ed':''}" ${editable?`data-act="tt" data-m="${m}"`:''}>${v===2?'X':v}<sub>${m}</sub></td>`});h+='</tr>'});
+const termLits=(q,n)=>{const L=[];for(let i=0;i<n;i++){const bit=1<<(n-1-i);if(q.k&bit)continue;L.push({i,pos:!!(q.v&bit)})}return L};
+const formula=(res,n)=>res.zero?'0':res.one?'1':res.terms.map(q=>termLits(q,n).map(l=>(l.pos?'':'¬')+LET[l.i]).join('·')).join('  +  ');
+function kmap(n,vals){
+ if(n<2)return'';const G={1:[0,1],2:[0,1,3,2]},rb=n>>1,cb=n-rb,R=G[rb],C=G[cb],lab=(v,b)=>v.toString(2).padStart(b,'0');
+ let h=`<div class="km"><table><tr><th class="corner">${LET.slice(0,rb)}\\${LET.slice(rb,n)}</th>${C.map(c=>`<th>${lab(c,cb)}</th>`).join('')}</tr>`;
+ R.forEach(r=>{h+=`<tr><th>${lab(r,rb)}</th>`;C.forEach(c=>{const m=(r<<cb)|c;h+=`<td class="${vals[m]?'v1':''}">${vals[m]}<sub>${m}</sub></td>`});h+='</tr>'});
  return h+'</table></div>';
 }
+function casesHTML(res,n){
+ if(res.zero)return '<div class="empty">Aucune combinaison ne respecte toutes les contraintes en même temps.</div>';
+ if(res.one)return '<p style="margin:0">Toutes les combinaisons conviennent : vos contraintes n’imposent rien.</p>';
+ const ov=(p,q)=>((p.v^q.v)&~p.k&~q.k)===0,disj=res.terms.every((p,i)=>res.terms.every((q,j)=>j<=i||!ov(p,q)));
+ return res.terms.map((q,ix)=>{
+  const L=termLits(q,n),yes=L.filter(l=>l.pos).map(l=>l.i),no=L.filter(l=>!l.pos).map(l=>l.i),free=[];
+  for(let i=0;i<n;i++)if(!L.some(l=>l.i===i))free.push(i);
+  const cnt=1<<free.length;
+  const plus=ix=>ix.map(i=>esc(nm(i))).join(' + ');
+  const head=yes.length?(free.length?plus(yes):'Uniquement '+plus(yes)):(free.length?'Sans '+list(no,' ni '):'Aucun choix');
+  return `<div class="case"><div class="k">${res.terms.length>1?'CAS '+(ix+1):'LA SOLUTION'}${disj?` · ${cnt} combinaison${cnt>1?'s':''}`:''}</div><h3>${head}</h3>
+  ${yes.length?`<div class="ln"><span>Oui</span>${chipList(yes,'y')}</div>`:''}${no.length?`<div class="ln"><span>Non</span>${chipList(no,'n')}</div>`:''}${free.length?`<div class="ln"><span>Au choix</span>${chipList(free,'f')}</div>`:''}</div>`}).join('');
+}
+function solLine(b){const y=[],o=[];b.forEach((v,i)=>(v?y:o).push(i));
+ return `${y.length?chipList(y,'y'):'<span class="chip n">Aucun choix retenu</span>'}${o.length&&y.length?`<div class="sans">sans ${list(o,' ni ')}</div>`:''}`}
 
-/* ====================== Rendu ====================== */
+/* ---------- calcul ---------- */
+function combo(b){const n=S.n;let tot=0,cost=0,count=0;
+ for(let i=0;i<n;i++)if(b[i]){tot+=num(S.items[i].val);cost+=num(S.items[i].cost);count++}
+ return{b,tot,cost,count,res:tot-num(S.fixed)}}
+function compute(){
+ const n=S.n,N=1<<n;
+ const all=S.rules.map(r=>Object.assign({r},ruleFn(r))),act=all.filter(x=>x.r.on&&x.fn);
+ const errs={};all.forEach(x=>{if(x.err)errs[x.r.id]=x.err});
+ const rows=[];
+ for(let m=N-1;m>=0;m--){const c=combo(bitsOf(m,n));c.m=m;c.failed=act.filter(x=>!x.fn(c)).map(x=>x.r);c.ok=!c.failed.length;rows.push(c)}
+ const ok=rows.filter(r=>r.ok);
+ const better=(x,y)=>S.goal==='max'?x.res>y.res:x.res<y.res;
+ let best=null;ok.forEach(r=>{if(!best||better(r,best)||(r.res===best.res&&r.count<best.count))best=r});
+ const ties=best?ok.filter(r=>r.res===best.res):[];
+ const ranked=ok.slice().sort((x,y)=>S.goal==='max'?y.res-x.res:x.res-y.res);
+ const min=minimize(n,ok.map(r=>r.m).sort((a,b)=>a-b));
+ const forced=[];if(ok.length)for(let i=0;i<n;i++){if(ok.every(r=>r.b[i]))forced.push({i,v:1});else if(ok.every(r=>!r.b[i]))forced.push({i,v:0})}
+ const useless=new Set();if(act.length)act.forEach(x=>{const o=act.filter(y=>y!==x);if(rows.every(row=>o.every(y=>y.fn(row))===row.ok))useless.add(x.r.id)});
+ return{n,N,rows,ok,best,ties,ranked,errs,act,min,forced,useless};
+}
+function hypo(b){const on=[],off=[];b.forEach((v,i)=>(v?on:off).push(i));
+ if(!off.length)return'Tout retenir';if(!on.length)return'Rien retenir';
+ return off.length<=on.length?'Sans '+list(off):'Seulement '+list(on)}
+
+/* ---------- rendu ---------- */
 const main=document.getElementById('main');
 function render(){
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===page));
  const C=compute();
- document.getElementById('badge').textContent=C.valid.length;
- document.getElementById('sub').textContent=(S.title||'Décision')+' · '+C.N+' combinaisons';
- main.innerHTML=({choix:pChoix,regles:pRegles,resultat:pResultat,opti:pOpti})[page](C);
+ document.getElementById('sub').textContent=(S.title||'Décision')+' · '+(isCalc()?'avec chiffres':'sans chiffres');
+ main.innerHTML=({donnees:pDonnees,regles:pRegles,simuler:pSimuler,resultat:pResultat})[page](C);
  if(page==='regles')updPreview();
 }
+const exBtns=m=>EXAMPLES.map((e,i)=>e.mode===m?`<button data-act="ex" data-v="${i}"><i>${e.tag}</i>${esc(e.name)}<small>${esc(e.desc)}</small></button>`:'').join('');
 
-function pChoix(C){
- const counts=[2,4,8,16];
- return `<h2>Sujet</h2>
- <div class="card"><input data-bind="title" value="${esc(S.title)}" placeholder="Ex. : choix du fournisseur" maxlength="60"></div>
+function pDonnees(){
+ const n=S.n,c=isCalc();
+ return `<div class="mode"><button class="${c?'':'on'}" data-act="mode" data-v="logic">Sans chiffres<small>quelles combinaisons sont possibles</small></button><button class="${c?'on':''}" data-act="mode" data-v="calc">Avec chiffres<small>quelle combinaison est la meilleure</small></button></div>
+ <h2>Sujet</h2>
+ <div class="card"><input id="title" data-bind="title" value="${esc(S.title)}" placeholder="Ex. : organiser le week-end" maxlength="60"></div>
  <h2>Nombre de choix</h2>
- <div class="seg">${[1,2,3,4].map(k=>`<button class="${S.n===k?'on':''}" data-act="n" data-v="${k}">${k}<small>${counts[k-1]} comb.</small></button>`).join('')}</div>
+ <div class="seg">${[1,2,3,4].map(k=>`<button class="${n===k?'on':''}" data-act="n" data-v="${k}">${k}<small>${1<<k} comb.</small></button>`).join('')}</div>
  <h2>Vos choix</h2>
- <p class="hint">Chaque choix est retenu (1) ou non (0). Les lettres servent dans les formules.</p>
- <div class="card">${[0,1,2,3].map(i=>`<div class="row"><span class="letter">${LET[i]}</span><input data-bind="var" data-i="${i}" value="${esc(S.vars[i])}" ${i>=S.n?'disabled':''} maxlength="28" placeholder="Choix ${LET[i]}"></div>`).join('')}</div>
- <button class="btn full" data-act="go" data-v="regles">Définir les contraintes →</button>
- <h2>Partir d’un exemple</h2>
- <div class="ex">${EXAMPLES.map((e,i)=>`<button data-act="ex" data-v="${i}"><i>${e.tag}</i>${esc(e.name)}<small>${esc(e.desc)}</small></button>`).join('')}</div>`;
-}
-
-function ruleCard(r,i,C){
- let sub='';
- if(C.errs[r.id])sub=`<small class="err">⚠ ${esc(C.errs[r.id])} – ignorée</small>`;
- else if(r.on&&C.nul.has(r.id))sub=`<small class="red">Toujours vraie : n’élimine rien</small>`;
- else if(r.on&&C.red.has(r.id))sub=`<small class="red">Redondante : déjà couverte par les autres</small>`;
- else if(r.on){const k=C.rows.filter(x=>x.failed.includes(r)).length;sub=`<small>Élimine ${k} combinaison${k>1?'s':''}</small>`}
- else sub='<small>Désactivée</small>';
- return `<div class="card rule ${r.on?'':'off'}"><span class="num">${i+1}</span><div class="txt">${RT[r.t].txt(r)}${sub}</div>
- <button class="tg ${r.on?'on':''}" data-act="toggle" data-id="${r.id}" aria-label="Activer"></button><button class="x" data-act="del" data-id="${r.id}" aria-label="Supprimer">✕</button></div>`;
+ <p class="hint">Chaque choix sera retenu (oui) ou non. ${c?'Le montant compte seulement s’il est retenu, comme dans SOMMEPROD.':'Donnez-leur un nom court.'}</p>
+ <div class="card">
+  ${c?`<label class="f" style="margin-top:0">Le montant représente</label><input id="valLabel" data-bind="valLabel" value="${esc(S.valLabel)}" placeholder="Contribution, gain, note, prix…" maxlength="30"><div style="height:12px"></div>`:''}
+  ${Array.from({length:n},(_,i)=>{const it=S.items[i];return `<div class="item"><div class="top"><span class="letter">${LET[i]}</span><input id="name${i}" data-bind="name" data-i="${i}" value="${esc(it.name)}" maxlength="28" placeholder="Choix ${LET[i]}"></div>
+   ${c?`<div class="vals ${S.useCost?'two':''}"><div><label>${esc(S.valLabel)}</label><div class="numrow"><input class="num" id="val${i}" data-bind="val" data-i="${i}" inputmode="decimal" value="${fmt(num(it.val))}"><button class="pm" data-act="pm" data-i="${i}" aria-label="Changer le signe">±</button></div></div>
+   ${S.useCost?`<div><label>${esc(S.costLabel)}</label><input class="num" id="cost${i}" data-bind="cost" data-i="${i}" inputmode="decimal" value="${fmt(num(it.cost))}"></div>`:''}</div>`:''}</div>`}).join('')}
+ </div>
+ ${c?`<h2>Calcul du résultat</h2>
+ <div class="card">
+  <label class="f" style="margin-top:0">La meilleure combinaison est celle qui a le résultat…</label>
+  <div class="seg two"><button class="${S.goal==='max'?'on':''}" data-act="goal" data-v="max">le plus grand<small>gain, contribution</small></button><button class="${S.goal==='min'?'on':''}" data-act="goal" data-v="min">le plus petit<small>coût, dépense</small></button></div>
+  <label class="f">Montant fixe à déduire (facultatif)</label>
+  <input id="fixedLabel" data-bind="fixedLabel" value="${esc(S.fixedLabel)}" placeholder="Ex. : charges fixes indirectes" maxlength="40">
+  <input class="num" id="fixed" data-bind="fixed" inputmode="decimal" value="${fmt(num(S.fixed))}" style="margin-top:8px">
+  <p class="hint" style="margin:6px 2px 0">Résultat = total des montants retenus − ce montant fixe.</p>
+  <div class="sw-row"><span>Ajouter un coût par choix (pour un budget)</span><button class="tg ${S.useCost?'on':''}" data-act="usecost" aria-label="Ajouter un coût"></button></div>
+  ${S.useCost?`<label class="f">Nom du coût</label><input id="costLabel" data-bind="costLabel" value="${esc(S.costLabel)}" maxlength="20">`:''}
+ </div>`:''}
+ <button class="btn full" data-act="go" data-v="regles">Contraintes →</button>
+ <h2>Exemples ${c?'avec':'sans'} chiffres</h2>
+ <div class="ex">${exBtns(S.mode)}</div>
+ ${c?'<p class="sample">Hors LCP, les montants des exemples sont fictifs.</p>':''}`;
 }
 
 function pRegles(C){
- const n=S.n, opts=sel=>Array.from({length:n},(_,i)=>`<option value="${i}" ${sel===i?'selected':''}>${LET[i]} · ${esc(nm(i))}</option>`).join('');
- const d=RT[F.t];
- let form='';
- if(d.ar===1)form=`<label class="f">Choix</label><select data-form="a">${opts(F.a)}</select>`;
- else if(d.ar===2)form=`<div class="grid2"><div><label class="f">${F.t==='imp'?'Si':'Choix 1'}</label><select data-form="a">${opts(F.a)}</select></div><div><label class="f">${F.t==='imp'?'Alors':'Choix 2'}</label><select data-form="b">${opts(F.b)}</select></div></div>`;
- else if(d.ar==='k')form=`<label class="f">Nombre k</label><div class="seg">${[0,1,2,3,4].slice(0,n+1).map(k=>`<button class="${+F.k===k?'on':''}" data-act="fk" data-v="${k}">${k}</button>`).join('')}</div>
-  <label class="f">Parmi</label><div class="chips">${Array.from({length:n},(_,i)=>`<button class="chip ${F.set.includes(i)?'y':''}" style="text-decoration:none" data-act="fset" data-v="${i}">${LET[i]} · ${esc(nm(i))}</button>`).join('')}</div>`;
- else form=`<label class="f">Formule</label><input id="fx" data-form="x" value="${esc(F.x)}" placeholder="Ex. : A ET (B OU NON C)" autocomplete="off" autocapitalize="characters" spellcheck="false">
+ const n=S.n,opts=sel=>Array.from({length:n},(_,i)=>`<option value="${i}" ${sel===i?'selected':''}>${LET[i]} · ${esc(nm(i))}</option>`).join('');
+ const d=RT[F.t];let form='';
+ if(d.ar===1)form=`<label class="f">Choix</label><select id="fa" data-form="a">${opts(F.a)}</select>`;
+ else if(d.ar===2)form=`<div class="grid2"><div><label class="f">${F.t==='imp'?'Si':'Choix 1'}</label><select id="fa" data-form="a">${opts(F.a)}</select></div><div><label class="f">${F.t==='imp'?'Alors':'Choix 2'}</label><select id="fb" data-form="b">${opts(F.b)}</select></div></div>`;
+ else if(d.ar==='k')form=`<label class="f">Combien</label><div class="seg">${[0,1,2,3,4].slice(0,n+1).map(k=>`<button class="${+F.k===k?'on':''}" data-act="fk" data-v="${k}">${k}</button>`).join('')}</div>
+  <label class="f">Parmi (touchez pour sélectionner)</label><div class="chips">${Array.from({length:n},(_,i)=>`<button class="chip sel ${F.set.includes(i)?'y':''}" data-act="fset" data-v="${i}">${esc(nm(i))}</button>`).join('')}</div>`;
+ else if(d.ar==='x')form=`<label class="f">${F.t==='budget'?esc(S.costLabel)+' total maximum':'Montant'}</label><input class="num" id="fx" data-form="x" inputmode="decimal" value="${esc(F.x)}" placeholder="0">`;
+ else form=`<label class="f">Formule</label><input id="ff" data-form="f" value="${esc(F.f)}" placeholder="Ex. : A ET (B OU NON C)" autocomplete="off" autocapitalize="characters" spellcheck="false">
   <div class="pad">${Array.from({length:n},(_,i)=>`<button class="v" data-act="key" data-v="${LET[i]}">${LET[i]}</button>`).join('')}
   <button class="op" data-act="key" data-v="ET">ET</button><button class="op" data-act="key" data-v="OU">OU</button><button class="op" data-act="key" data-v="NON">NON</button>
   <button class="op" data-act="key" data-v="OUX">OUX</button><button class="op" data-act="key" data-v="⇒">⇒</button><button class="op" data-act="key" data-v="⇔">⇔</button>
   <button data-act="key" data-v="(">(</button><button data-act="key" data-v=")">)</button><button data-act="key" data-v="⌫">⌫</button></div>
   <div class="legend"><b>ET</b> les deux · <b>OU</b> au moins un · <b>OUX</b> un seul · <b>NON</b> inverse · <b>⇒</b> si… alors · <b>⇔</b> les deux ou aucun<br>${Array.from({length:n},(_,i)=>`<b>${LET[i]}</b> = ${esc(nm(i))}`).join(' · ')}</div>`;
- return `<h2>Contraintes actives</h2>
- ${S.rules.length?S.rules.map((r,i)=>ruleCard(r,i,C)).join(''):'<div class="card empty">Aucune contrainte : les '+C.N+' combinaisons sont possibles.<br>Ajoutez-en une ci-dessous.</div>'}
+ return `<p class="hint">Les contraintes éliminent les combinaisons interdites. ${isCalc()?'Sans contrainte, toutes les combinaisons sont comparées.':'Écrivez-les comme vous les diriez.'}</p>
+ <h2>Contraintes (${S.rules.length})</h2>
+ ${S.rules.length?S.rules.map(r=>{
+   const k=C.rows.filter(x=>x.failed.includes(r)).length;
+   const sub=C.errs[r.id]?`<small class="err">⚠ ${esc(C.errs[r.id])}</small>`:!r.on?'<small>Désactivée</small>':C.useless.has(r.id)?'<small style="color:var(--acc)">Ne change rien : les autres contraintes la couvrent déjà</small>':`<small>Élimine ${k} combinaison${k>1?'s':''}</small>`;
+   return `<div class="card rule ${r.on?'':'off'}"><div class="txt">${RT[r.t].txt(r)}${sub}</div><button class="tg ${r.on?'on':''}" data-act="toggle" data-id="${r.id}" aria-label="Activer"></button><button class="x" data-act="del" data-id="${r.id}" aria-label="Supprimer">✕</button></div>`}).join(''):'<div class="card empty">Aucune contrainte pour l’instant.</div>'}
  <h2>Ajouter une contrainte</h2>
  <div class="card">
-  <div class="types">${Object.entries(RT).map(([k,v])=>`<button class="${F.t===k?'on':''}" data-act="ft" data-v="${k}"><b>${v.sym}</b>${v.lab}</button>`).join('')}</div>
+  <div class="types">${Object.entries(RT).filter(([k,v])=>!v.calc||isCalc()).filter(([k])=>k!=='budget'||S.useCost).map(([k,v])=>`<button class="${F.t===k?'on':''}" data-act="ft" data-v="${k}">${v.lab}</button>`).join('')}</div>
   ${form}
   <div class="preview" id="pv"></div>
-  <button class="btn full" style="margin-top:10px" data-act="add" id="addb">Ajouter la contrainte</button>
+  <button class="btn full" style="margin-top:10px" data-act="add" id="addb">Ajouter</button>
  </div>
- ${S.rules.length?`<button class="btn full" data-act="go" data-v="resultat">Voir le résultat (${C.valid.length}/${C.N}) →</button>`:''}`;
+ <button class="btn full ghost" data-act="go" data-v="resultat">Voir le résultat →</button>`;
 }
-
+const formRule=()=>Object.assign({id:'_',on:true},F,{x:num(F.x),set:F.set.slice()});
 function updPreview(){
  const pv=document.getElementById('pv'),ab=document.getElementById('addb');if(!pv)return;
- const r=Object.assign({id:'_',on:true},F,{set:F.set.slice()});
- const f=ruleFn(r);
+ const f=ruleFn(formRule());
  if(f.err){pv.className='preview ko';pv.textContent='⚠ '+f.err;ab.disabled=true;return}
- const C=compute();
- const left=C.rows.filter(x=>x.ok&&f.fn(x.b)).length;
- pv.className='preview ok';pv.innerHTML='Aperçu : il resterait <b>'+left+'</b> combinaison'+(left>1?'s':'')+' sur '+C.N+(left===0?' <span style="color:var(--bad)">(contradiction !)</span>':'');
+ const C=compute(),left=C.rows.filter(c=>c.ok&&f.fn(c)).length;
+ pv.className='preview ok';pv.innerHTML=`Il resterait <b>${left}</b> combinaison${left>1?'s':''} possible${left>1?'s':''} sur ${C.N}`+(left===0?' <span style="color:var(--bad)">(plus aucune !)</span>':'');
  ab.disabled=false;
 }
 
-function namesList(ix,sep){const L=ix.map(i=>esc(nm(i)));if(L.length<2)return L.join('');return L.slice(0,-1).join(', ')+(sep||' et ')+L[L.length-1]}
-function chipList(ix,cls){return `<div class="chips">${ix.map(i=>`<span class="chip ${cls}">${esc(nm(i))}</span>`).join('')}</div>`}
-function casesHTML(res,n){
- if(res.zero)return '<div class="empty">Aucune combinaison ne respecte toutes les contraintes en même temps.</div>';
- if(res.one)return '<p class="plain">Toutes les combinaisons conviennent : vos contraintes n’imposent rien.</p>';
- const ov=(p,q)=>((p.v^q.v)&~p.k&~q.k)===0;
- const disjoint=res.terms.every((p,i)=>res.terms.every((q,j)=>j<=i||!ov(p,q)));
- return res.terms.map((q,ix)=>{
-  const L=termLits(q,n),yes=L.filter(l=>l.pos).map(l=>l.i),no=L.filter(l=>!l.pos).map(l=>l.i);
-  const free=[];for(let i=0;i<n;i++)if(!L.some(l=>l.i===i))free.push(i);
-  const cnt=1<<free.length;
-  const head=yes.length?(free.length?namesList(yes,' + '):'Uniquement '+namesList(yes,' + ')):(free.length?'Sans '+namesList(no,' ni '):'Aucune option');
-  return `<div class="case"><div class="k">${res.terms.length>1?'CAS '+(ix+1):'LA SOLUTION'}${disjoint?` · ${cnt} combinaison${cnt>1?'s':''}`:''}</div><h3>${head}</h3>
-  ${yes.length?`<div class="ln"><span>Obligatoire</span>${chipList(yes,'y')}</div>`:''}
-  ${no.length?`<div class="ln"><span>Exclu</span>${chipList(no,'n')}</div>`:''}
-  ${free.length?`<div class="ln"><span>Au choix</span>${chipList(free,'f')}</div>`:''}</div>`}).join('');
+function calcTable(c){
+ const n=S.n,fx=num(S.fixed);
+ return `<table class="calc">${Array.from({length:n},(_,i)=>`<tr class="${c.b[i]?'':'off'}"><td>${esc(nm(i))} <span class="op">${c.b[i]?'oui × ':'non × '}${fmt(num(S.items[i].val))}</span></td><td>${c.b[i]?fmt(num(S.items[i].val)):'0'}</td></tr>`).join('')}
+ ${fx?`<tr><td>Total ${esc(S.valLabel.toLowerCase())}</td><td>${fmt(c.tot)}</td></tr><tr><td>${esc(S.fixedLabel)}</td><td>${fmt(-fx)}</td></tr>`:''}
+ <tr class="tot"><td>${fx?'Résultat':'Total '+esc(S.valLabel.toLowerCase())}</td><td class="${sign(c.res)}">${fmt(c.res)}</td></tr>
+ ${S.useCost?`<tr><td>${esc(S.costLabel)} total</td><td>${fmt(c.cost)}</td></tr>`:''}</table>`;
 }
-function solLine(b){const y=[],n=[];b.forEach((v,i)=>(v?y:n).push(i));
- return `${y.length?chipList(y,'y'):'<span class="chip n">Aucune option retenue</span>'}${n.length&&y.length?`<div class="sans">sans ${namesList(n,' ni ')}</div>`:''}`}
 
-function pResultat(C){
- const nv=C.valid.length,f=fmt(C.min,C.n);
+function pSimuler(C){
+ const n=S.n,b=S.pick.slice(0,n).map(v=>v?1:0),c=combo(b);
+ const failed=C.act.filter(x=>!x.fn(c)).map(x=>x.r);
+ const picker=`<div class="card">${Array.from({length:n},(_,i)=>`<div class="pick"><div class="nm">${esc(nm(i))}${isCalc()?`<small>${esc(S.valLabel)} : ${fmt(num(S.items[i].val))}${S.useCost?' · '+esc(S.costLabel)+' : '+fmt(num(S.items[i].cost)):''}</small>`:''}</div>
+  <div class="yn"><button class="y ${b[i]?'on':''}" data-act="pick" data-i="${i}" data-v="1">oui</button><button class="n ${b[i]?'':'on'}" data-act="pick" data-i="${i}" data-v="0">non</button></div></div>`).join('')}</div>`;
+ const why=failed.length?`<div class="why" style="font-size:14px">${failed.map(r=>'✕ '+esc(strip(RT[r.t].txt(r)))).join('<br>')}</div>`:'';
+ if(!isCalc()){
+  return `<p class="hint">Indiquez ce que vous envisagez : l’appli vous dit si c’est possible avec vos contraintes.</p>${picker}
+  <div class="card"><p class="verdict ${failed.length?'ko':'ok'}">${failed.length?'✕ Impossible':'✓ Possible'}</p>
+  ${failed.length?`<p class="hint" style="margin:8px 0 4px">Ce choix ne respecte pas :</p>${why}`:`<p class="hint" style="margin:6px 0 0">Ce choix respecte toutes vos contraintes.</p>`}
+  <div class="note">Il existe <b>${C.ok.length}</b> combinaison${C.ok.length>1?'s':''} possible${C.ok.length>1?'s':''} au total : voir l’onglet Résultat.</div></div>`;
+ }
+ const best=C.best;let cmp='';
+ if(best){const same=best.b.every((v,i)=>v===b[i]),gap=c.res-best.res;
+  cmp=same?`<div class="status ok">★ C’est la meilleure combinaison.</div>`:`<div class="note">La meilleure combinaison (${hypo(best.b)}) donne <b>${fmt(best.res)}</b>, soit un écart de <b>${fmt(Math.abs(gap))}</b>${(S.goal==='max'?gap<0:gap>0)?' en votre défaveur.':'. Votre choix fait mieux, mais il ne respecte pas les contraintes.'}</div>`}
+ return `<p class="hint">Indiquez vos choix : le résultat se calcule tout de suite.</p>${picker}
+ <h2>Calcul</h2>
+ <div class="card">${calcTable(c).replace('class="calc"','class="calc" style="margin-top:0"')}
+  ${failed.length?`<div class="status ko">Ne respecte pas les contraintes :</div>${why}`:(C.act.length?`<div class="status ok">✓ Respecte toutes les contraintes</div>`:'')}
+  ${cmp}</div>`;
+}
+
+function pLogic(C){
+ const nv=C.ok.length;
  const notes=[];
- if(nv===0)notes.push(`<div class="note"><span class="dot r"></span><div><b>Contradiction</b> : vos contraintes s’excluent entre elles. Désactivez-en une à la fois pour trouver celle qui bloque.</div></div>`);
- if(nv===1)notes.push(`<div class="note"><span class="dot"></span><div><b>Une seule solution</b> : la décision est entièrement déterminée.</div></div>`);
- C.forced.forEach(x=>notes.push(`<div class="note"><span class="dot ${x.v?'':'g'}"></span><div>${V(x.i)} : <b>${x.v?'toujours retenu':'jamais retenu'}</b>, quelle que soit la solution.</div></div>`));
- S.rules.filter(r=>r.on&&(C.red.has(r.id)||C.nul.has(r.id))).forEach(r=>notes.push(`<div class="note"><span class="dot o"></span><div>La contrainte ${S.rules.indexOf(r)+1} ne sert à rien : la retirer ne change pas le résultat.</div></div>`));
- const okRows=C.rows.filter(r=>r.ok),koRows=C.rows.filter(r=>!r.ok);
- const ncase=C.min.terms?C.min.terms.length:0;
- return `<div class="card"><div class="stat"><b class="${nv?'':'zero'}">${nv}</b><span>solution${nv>1?'s':''} sur ${C.N} combinaisons possibles</span></div><div class="bar"><i style="width:${C.N?nv/C.N*100:0}%"></i></div></div>
- <h2>En clair${ncase>1?` : ${ncase} cas possibles`:''}</h2>
+ if(!nv)notes.push(`<div class="nt"><span class="dot r"></span><div><b>Contradiction</b> : vos contraintes s’excluent entre elles. Désactivez-en une à la fois pour trouver celle qui bloque.</div></div>`);
+ if(nv===1)notes.push(`<div class="nt"><span class="dot"></span><div><b>Une seule possibilité</b> : la décision est toute trouvée.</div></div>`);
+ C.forced.forEach(x=>notes.push(`<div class="nt"><span class="dot ${x.v?'':'g'}"></span><div>${V(x.i)} : <b>${x.v?'toujours oui':'toujours non'}</b>, dans toutes les possibilités.</div></div>`));
+ S.rules.filter(r=>r.on&&C.useless.has(r.id)).forEach(r=>notes.push(`<div class="nt"><span class="dot o"></span><div>La contrainte « ${esc(strip(RT[r.t].txt(r)))} » ne change rien au résultat.</div></div>`));
+ const ko=C.rows.filter(r=>!r.ok),nc=C.min.terms.length;
+ return `<div class="card"><div class="stat"><b class="${nv?'':'zero'}">${nv}</b><span>possibilité${nv>1?'s':''} sur ${C.N} combinaisons</span></div><div class="bar"><i style="width:${nv/C.N*100}%"></i></div></div>
+ <h2>En clair${nc>1?` : ${nc} cas`:''}</h2>
  <div class="card">${casesHTML(C.min,C.n)}</div>
  ${notes.length?`<h2>À savoir</h2><div class="card">${notes.join('')}</div>`:''}
- <h2>Toutes les solutions (${nv})</h2>
- <div class="card">${okRows.length?okRows.map(r=>`<div class="combo sol">${solLine(r.b)}</div>`).join(''):'<div class="empty">Aucune solution.</div>'}</div>
- ${koRows.length?`<div class="card"><details><summary>Pourquoi les ${koRows.length} autres sont écartées</summary>${koRows.map(r=>`<div class="combo"><div>${solLine(r.b)}<div class="why">✕ ${r.failed.map(x=>esc(RT[x.t].txt(x).replace(/<[^>]+>/g,''))).join('<br>✕ ')}</div></div></div>`).join('')}</details></div>`:''}
- <div class="card"><details><summary>Mode expert</summary>
-  <label class="f">Formule de Boole simplifiée</label><div class="formula">${esc(f.alg)}</div>
+ <h2>Toutes les possibilités (${nv})</h2>
+ <div class="card">${nv?C.ok.map(r=>`<div class="combo">${solLine(r.b)}</div>`).join(''):'<div class="empty">Aucune.</div>'}</div>
+ ${ko.length?`<div class="card"><details><summary>Pourquoi les ${ko.length} autres sont impossibles</summary>${ko.map(r=>`<div class="combo">${solLine(r.b)}<div class="why">${r.failed.map(x=>'✕ '+esc(strip(RT[x.t].txt(x)))).join('<br>')}</div></div>`).join('')}</details></div>`:''}
+ <div class="card"><details><summary>Mode expert (algèbre de Boole)</summary>
+  <label class="f" style="margin-top:0">Formule simplifiée</label><div class="formula">${esc(formula(C.min,C.n))}</div>
   <p class="hint" style="margin:8px 0 0">« · » = ET, « + » = OU, « ¬ » = NON. ${Array.from({length:C.n},(_,i)=>`<b style="color:var(--acc)">${LET[i]}</b> = ${esc(nm(i))}`).join(', ')}.</p>
-  ${ncase?`<p class="hint" style="margin:8px 0 0">${C.act.length} contrainte${C.act.length>1?'s':''} résumée${C.act.length>1?'s':''} en ${ncase} cas et ${C.min.lits} condition${C.min.lits>1?'s':''} (simplification exacte, méthode Quine–McCluskey).</p>`:''}
-  ${C.n>=2?`<label class="f" style="margin-top:14px">Tableau de Karnaugh</label>${kmap(C.n,C.rows.map(r=>r.ok?1:0),false)}<p class="hint" style="margin:8px 0 0;text-align:center">1 = solution · petit chiffre = n° de combinaison</p>`:''}
+  ${nc?`<p class="hint" style="margin:8px 0 0">Simplification exacte (Quine–McCluskey) : ${nc} cas, ${C.min.lits} condition${C.min.lits>1?'s':''}.</p>`:''}
+  ${C.n>=2?`<label class="f" style="margin-top:14px">Tableau de Karnaugh</label>${kmap(C.n,Array.from({length:C.N},(_,m)=>C.rows.find(r=>r.m===m).ok?1:0))}<p class="hint" style="margin:8px 0 0;text-align:center">1 = possible · petit chiffre = n° de combinaison</p>`:''}
  </details></div>`;
 }
 
-function getTT(){const N=1<<S.n;if(!S.tt||S.tt.length!==N)S.tt=Array(N).fill(0);return S.tt}
-function pOpti(C){
- const n=S.n,tt=getTT();
- const ones=[],dcs=[];tt.forEach((v,m)=>{if(v===1)ones.push(m);else if(v===2)dcs.push(m)});
- const res=minimize(n,ones,dcs),f=fmt(res,n);
- return `<p class="hint">Mode inverse : indiquez vous-même quelles combinaisons conviennent (1), ne conviennent pas (0) ou sont indifférentes (X). Boole trouve la règle la plus courte.</p>
- <div class="actions" style="margin:0 0 12px"><button class="btn sm ghost" data-act="ttfrom">Reprendre le résultat</button><button class="btn sm ghost" data-act="ttclear">Tout à 0</button></div>
- <h2>Règle minimale</h2>
- <div class="card">${casesHTML(res,n)}<label class="f" style="margin-top:12px">Formule</label><div class="formula">${esc(f.alg)}</div>
- ${!res.zero&&!res.one?`<div class="actions"><button class="btn sm" data-act="ttrule">Utiliser comme contrainte</button></div>`:''}</div>
- ${n>=2?`<h2>Karnaugh (touchez une case)</h2><div class="card">${kmap(n,tt,true)}</div>`:''}
- <h2>Table de vérité</h2>
- <div class="card" style="padding:8px 10px"><table class="tt"><tr><th>#</th>${Array.from({length:n},(_,i)=>`<th title="${esc(nm(i))}">${LET[i]}</th>`).join('')}<th>Sortie</th></tr>
- ${tt.map((v,m)=>`<tr><td style="color:var(--dim);font-size:12px">${m}</td>${bitsOf(m,n).map(b=>`<td class="b${b}">${b}</td>`).join('')}<td><button class="o ${v===1?'v1':v===2?'vx':''}" data-act="tt" data-m="${m}">${v===2?'X':v}</button></td></tr>`).join('')}</table></div>`;
+function pResultat(C){
+ if(!isCalc())return pLogic(C);
+ const n=S.n,best=C.best;let head;
+ if(!best)head=`<div class="card"><div class="empty"><b style="color:var(--bad)">Aucune combinaison possible.</b><br>Vos contraintes s’excluent entre elles : désactivez-en une dans l’onglet Contraintes.</div></div>`;
+ else{const on=[],off=[];best.b.forEach((v,i)=>(v?on:off).push(i));
+  const pos=[];for(let i=0;i<n;i++)if(num(S.items[i].val)>0)pos.push(i);
+  const simple=!C.act.length&&S.goal==='max'&&pos.length===on.length&&pos.every(i=>best.b[i]);
+  head=`<div class="card best"><div class="k">MEILLEURE COMBINAISON${C.ties.length>1?' (ex æquo)':''}</div><h3>${hypo(best.b)}</h3>
+  <div class="ln"><span>Oui</span>${on.length?chipList(on,'y'):'<span class="chip">aucun</span>'}</div>
+  ${off.length?`<div class="ln"><span>Non</span>${chipList(off,'')}</div>`:''}
+  ${calcTable(best)}
+  ${simple&&off.length?`<div class="note">Pourquoi : on garde les choix dont le montant est positif et on écarte ceux qui sont négatifs. Le tableau ci-dessous le vérifie sur les ${C.N} combinaisons.</div>`:''}
+  ${C.ties.length>1?`<div class="note">${C.ties.length} combinaisons donnent le même résultat ; celle-ci retient le moins de choix.</div>`:''}</div>`}
+ const rows=order==='best'?C.ranked.concat(C.rows.filter(r=>!r.ok)):C.rows,fx=num(S.fixed);
+ return `${head}
+ <h2>Les ${C.N} combinaisons</h2>
+ <div class="seg two" style="margin-bottom:10px"><button class="${order==='best'?'on':''}" data-act="order" data-v="best">Du meilleur au moins bon</button><button class="${order==='bin'?'on':''}" data-act="order" data-v="bin">Ordre du tableau<small>111 → 000</small></button></div>
+ <div class="card" style="padding:8px 10px"><div class="scroll"><table class="res">
+ <tr><th>Combinaison</th>${Array.from({length:n},(_,i)=>`<th>${LET[i]}</th>`).join('')}<th>${fx?'Résultat':'Total'}</th></tr>
+ ${rows.map(r=>`<tr class="${best&&r===best?'bst':''} ${r.ok?'':'ko'}"><td>${best&&r===best?'★ ':''}${hypo(r.b)}${S.useCost?`<small>${esc(S.costLabel)} : ${fmt(r.cost)}</small>`:''}${r.ok?'':`<small class="ko">✕ ${esc(strip(RT[r.failed[0].t].txt(r.failed[0])))}</small>`}</td>
+  ${r.b.map(v=>`<td class="o${v}">${v?'oui':'non'}</td>`).join('')}<td class="${sign(r.res)}">${fmt(r.res)}</td></tr>`).join('')}
+ </table></div></div>
+ <p class="hint">${Array.from({length:n},(_,i)=>`${LET[i]} = ${esc(nm(i))}`).join(' · ')}${fx?` · Résultat = total ${esc(S.valLabel.toLowerCase())} − ${fmt(fx)}`:''}</p>`;
 }
 
-/* ====================== Feuille scénarios ====================== */
+/* ---------- scénarios ---------- */
 const ov=document.getElementById('overlay');
 function sheet(){
- ov.innerHTML=`<div class="sheet-bg" data-act="close"><div class="sheet" onclick="event.stopPropagation()"><div class="grab"></div>
+ ov.innerHTML=`<div class="sheet-bg" data-act="close"><div class="sheet" data-stop="1"><div class="grab"></div>
  <h2 style="margin-top:0">Scénario en cours</h2>
  <div class="actions" style="margin-top:0"><button class="btn sm" data-act="save">Enregistrer « ${esc(S.title)} »</button><button class="btn sm ghost" data-act="new">Nouveau</button><button class="btn sm ghost" data-act="dup">Dupliquer</button></div>
  <h2>Mes scénarios (${SAVED.length})</h2>
- ${SAVED.length?SAVED.map((s,i)=>`<div class="sv"><button class="l" data-act="load" data-v="${i}">${esc(s.name)}<small>${s.data.n} choix · ${s.data.rules.length} contrainte${s.data.rules.length>1?'s':''} · ${esc(s.date||'')}</small></button><button class="x" data-act="unsave" data-v="${i}" aria-label="Supprimer">✕</button></div>`).join(''):'<p class="hint">Aucun scénario enregistré pour l’instant.</p>'}
- <h2>Exemples</h2>
- ${EXAMPLES.map((e,i)=>`<div class="sv"><button class="l" data-act="ex" data-v="${i}">${esc(e.name)}<small>${e.tag==='PRO'?'Professionnel':'Vie quotidienne'} · ${esc(e.desc)}</small></button></div>`).join('')}
- <p class="hint" style="margin-top:16px">Les données restent sur cet appareil. Sur iPhone : Safari → Partager → « Sur l’écran d’accueil » pour installer Boole.</p>
+ ${SAVED.length?SAVED.map((s,i)=>`<div class="sv"><button class="l" data-act="load" data-v="${i}">${esc(s.name)}<small>${s.data.mode==='calc'?'Avec chiffres':'Sans chiffres'} · ${s.data.n} choix · ${esc(s.date||'')}</small></button><button class="x" data-act="unsave" data-v="${i}" aria-label="Supprimer">✕</button></div>`).join(''):'<p class="hint">Aucun scénario enregistré.</p>'}
+ <h2>Exemples sans chiffres</h2>
+ ${EXAMPLES.map((e,i)=>e.mode==='logic'?`<div class="sv"><button class="l" data-act="ex" data-v="${i}">${esc(e.name)}<small>${e.tag==='PRO'?'Professionnel':'Vie quotidienne'} · ${esc(e.desc)}</small></button></div>`:'').join('')}
+ <h2>Exemples avec chiffres</h2>
+ ${EXAMPLES.map((e,i)=>e.mode==='calc'?`<div class="sv"><button class="l" data-act="ex" data-v="${i}">${esc(e.name)}<small>${e.tag==='PRO'?'Professionnel':'Vie quotidienne'} · ${esc(e.desc)}</small></button></div>`:'').join('')}
+ <p class="hint" style="margin-top:16px">Les données restent sur cet appareil. Sur iPhone : Safari → Partager → « Sur l’écran d’accueil ».</p>
  </div></div>`;
 }
-function closeSheet(){ov.innerHTML=''}
+const closeSheet=()=>{ov.innerHTML=''};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 
-/* ====================== Événements ====================== */
+/* ---------- événements ---------- */
 document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;page=b.dataset.page;render();window.scrollTo(0,0)});
 document.addEventListener('click',e=>{
- const el=e.target.closest('[data-act]');if(!el)return;const a=el.dataset.act,v=el.dataset.v;
+ const el=e.target.closest('[data-act]');if(!el)return;
+ if(el.dataset.act==='close'&&e.target.closest('[data-stop]'))return;
+ const a=el.dataset.act,v=el.dataset.v;
  switch(a){
-  case 'n':S.n=+v;S.tt=null;F.a=0;F.b=Math.min(1,S.n-1);F.set=[0,1,2,3];break;
+  case 'mode':S.mode=v;if(RT[F.t].calc&&v==='logic')F.t='imp';break;
+  case 'n':S.n=+v;F.a=0;F.b=Math.min(1,S.n-1);break;
   case 'go':page=v;window.scrollTo(0,0);break;
-  case 'ex':S=norm(EXAMPLES[+v].data);closeSheet();page='resultat';toast('Exemple chargé');break;
-  case 'ft':F.t=v;if(F.a>=S.n)F.a=0;if(F.b>=S.n||F.b===F.a)F.b=F.a===0?Math.min(1,S.n-1):0;break;
+  case 'ex':S=norm(EXAMPLES[+v].data,EXAMPLES[+v].mode);closeSheet();page='resultat';window.scrollTo(0,0);toast('Exemple chargé');break;
+  case 'goal':S.goal=v;break;
+  case 'usecost':S.useCost=!S.useCost;break;
+  case 'pm':{const it=S.items[+el.dataset.i];it.val=-num(it.val);break}
+  case 'pick':S.pick[+el.dataset.i]=+v;break;
+  case 'order':order=v;break;
+  case 'ft':F.t=v;if(F.a>=S.n)F.a=0;if(F.b>=S.n||F.b===F.a)F.b=F.a===0?Math.min(1,S.n-1):0;if(F.k>S.n)F.k=1;break;
   case 'fk':F.k=+v;break;
   case 'fset':{const i=+v;F.set=F.set.includes(i)?F.set.filter(x=>x!==i):F.set.concat(i).sort();break}
-  case 'key':{const inp=document.getElementById('fx');let s=F.x.trim();
-   if(v==='⌫'){const parts=s.split(/\s+/);parts.pop();s=parts.join(' ')}
-   else s=(s+' '+v).trim().replace(/\( /g,'(').replace(/ \)/g,')');
-   F.x=s;if(inp)inp.value=s;updPreview();return}
-  case 'add':{const r=Object.assign({id:uid(),on:true},F,{set:F.set.slice()});if(ruleFn(r).err)return;S.rules.push(r);if(F.t==='expr')F.x='';toast('Contrainte ajoutée');break}
+  case 'key':{const inp=document.getElementById('ff');let s=F.f.trim();
+   if(v==='⌫'){const p=s.split(/\s+/);p.pop();s=p.join(' ')}else s=(s+' '+v).trim().replace(/\( /g,'(').replace(/ \)/g,')');
+   F.f=s;if(inp)inp.value=s;updPreview();return}
+  case 'add':{const r=formRule();if(ruleFn(r).err)return;r.id=uid();S.rules.push(r);F.x='';F.f='';toast('Contrainte ajoutée');break}
   case 'toggle':{const r=S.rules.find(x=>x.id===el.dataset.id);r.on=!r.on;break}
   case 'del':S.rules=S.rules.filter(x=>x.id!==el.dataset.id);break;
-  case 'tt':{const tt=getTT(),m=+el.dataset.m;tt[m]=(tt[m]+1)%3;break}
-  case 'ttfrom':{const C=compute();S.tt=C.rows.map(r=>r.ok?1:0);toast('Résultat repris');break}
-  case 'ttclear':S.tt=null;break;
-  case 'ttrule':{const tt=getTT(),o=[],d=[];tt.forEach((x,m)=>{if(x===1)o.push(m);else if(x===2)d.push(m)});
-   const f=fmt(minimize(S.n,o,d),S.n);S.rules.push({id:uid(),on:true,t:'expr',x:f.parse,a:0,b:1,k:1,set:[0,1,2,3]});page='regles';toast('Ajoutée aux contraintes');break}
   case 'menu':sheet();return;
   case 'close':closeSheet();return;
   case 'save':{const i=SAVED.findIndex(s=>s.name===S.title);const it={name:S.title||'Sans titre',date:new Date().toLocaleDateString('fr-FR'),data:JSON.parse(JSON.stringify(S))};
    if(i>=0)SAVED[i]=it;else SAVED.unshift(it);persist();sheet();toast('Scénario enregistré');return}
   case 'load':S=norm(SAVED[+v].data);closeSheet();page='resultat';toast('Scénario chargé');break;
-  case 'unsave':if(el.dataset.arm){SAVED.splice(+v,1);persist();sheet();toast('Scénario supprimé')}else{el.dataset.arm='1';el.textContent='Sûr ?';el.style.color='var(--bad)';el.style.width='auto';setTimeout(()=>{if(el.isConnected){delete el.dataset.arm;el.textContent='✕';el.style.color='';el.style.width=''}},2500)}return;
-  case 'new':S=BLANK();S.rules=[];closeSheet();page='choix';break;
-  case 'dup':S=norm(S);S.title=(S.title||'Décision')+' (copie)';closeSheet();page='choix';toast('Copie créée');break;
+  case 'unsave':if(el.dataset.arm){SAVED.splice(+v,1);persist();sheet();toast('Scénario supprimé')}else{el.dataset.arm='1';el.textContent='Sûr ?';el.style.cssText='color:var(--bad);width:auto';setTimeout(()=>{if(el.isConnected){delete el.dataset.arm;el.textContent='✕';el.style.cssText=''}},2500)}return;
+  case 'new':S=BLANK(S.mode);closeSheet();page='donnees';break;
+  case 'dup':S=norm(S);S.title=(S.title||'Décision')+' (copie)';closeSheet();page='donnees';toast('Copie créée');break;
   case 'share':share();return;
  }
  persist();render();
 });
 document.addEventListener('input',e=>{
- const el=e.target;
- if(el.dataset.bind==='title'){S.title=el.value;document.getElementById('sub').textContent=(S.title||'Décision')+' · '+(1<<S.n)+' combinaisons';persist()}
- else if(el.dataset.bind==='var'){S.vars[+el.dataset.i]=el.value;persist()}
- else if(el.dataset.form){const k=el.dataset.form;F[k]=k==='x'?el.value:+el.value;if(k!=='x'&&el.tagName==='SELECT'){render();return}updPreview()}
+ const el=e.target,k=el.dataset.bind;
+ if(k){
+  if(k==='name')S.items[+el.dataset.i].name=el.value;
+  else if(k==='val'||k==='cost')S.items[+el.dataset.i][k]=num(el.value);
+  else if(k==='fixed')S.fixed=num(el.value);
+  else S[k]=el.value;
+  if(k==='title')document.getElementById('sub').textContent=(S.title||'Décision')+' · '+(isCalc()?'avec chiffres':'sans chiffres');
+  persist();return;
+ }
+ if(el.dataset.form){const f=el.dataset.form;F[f]=(f==='x'||f==='f')?el.value:+el.value;if(el.tagName==='SELECT'){render();return}updPreview()}
 });
-document.addEventListener('change',e=>{const el=e.target;if(el.dataset.form&&el.tagName==='SELECT'){F[el.dataset.form]=+el.value;render()}});
+document.addEventListener('change',e=>{const el=e.target;
+ if(['val','cost','fixed'].includes(el.dataset.bind))el.value=fmt(num(el.value));
+ if(el.dataset.bind==='valLabel'||el.dataset.bind==='costLabel')render();
+});
+document.addEventListener('focusin',e=>{const el=e.target;if(['val','cost','fixed'].includes(el.dataset.bind)&&num(el.value)===0)el.select()});
 
 function share(){
- const C=compute(),f=fmt(C.min,C.n);
- const lines=[`Boole · ${S.title}`,`${C.valid.length}/${C.N} combinaisons valides`,'',
-  'Contraintes :',...S.rules.filter(r=>r.on&&!C.errs[r.id]).map((r,i)=>'  '+(i+1)+'. '+RT[r.t].txt(r).replace(/<[^>]+>/g,'')),'',
-  'Solutions :',...C.rows.filter(r=>r.ok).map(r=>'  • '+(r.b.map((v,i)=>v?nm(i):null).filter(Boolean).join(' + ')||'(aucun choix)')),'',
-  'Règle optimisée : '+f.alg];
- const text=lines.join('\n');
+ const C=compute(),L=[`Boole · ${S.title}`,''];
+ if(!isCalc()){
+  L.push(`${C.ok.length} possibilité${C.ok.length>1?'s':''} sur ${C.N} :`);
+  C.ok.forEach(r=>{const y=[];r.b.forEach((v,i)=>{if(v)y.push(nm(i))});L.push('  • '+(y.join(' + ')||'aucun choix'))});
+  if(S.rules.length){L.push('','Contraintes :');S.rules.filter(r=>r.on&&!C.errs[r.id]).forEach(r=>L.push('  - '+strip(RT[r.t].txt(r))))}
+ }else{
+  const fx=num(S.fixed);
+  if(C.best)L.push('Meilleure combinaison : '+strip(hypo(C.best.b)),(fx?'Résultat : ':'Total : ')+fmt(C.best.res),'');else L.push('Aucune combinaison ne respecte les contraintes.','');
+  L.push('Toutes les combinaisons :');
+  C.ranked.concat(C.rows.filter(r=>!r.ok)).forEach(r=>L.push(`  ${r.b.map(v=>v?'oui':'non').join(' ')}  ${fmt(r.res)}${r.ok?'':' (interdite)'}  ${strip(hypo(r.b))}`));
+ }
+ const text=L.join('\n');
  const copy=()=>{try{navigator.clipboard.writeText(text).then(()=>toast('Résultat copié'),()=>toast('Copie impossible'))}catch(e){toast('Copie impossible')}};
- if(navigator.share)navigator.share({title:'Boole · '+S.title,text}).catch(e=>{if(e&&e.name!=='AbortError')copy()});else copy();
+ if(navigator.share)navigator.share({title:'Boole · '+S.title,text}).catch(err=>{if(err&&err.name!=='AbortError')copy()});else copy();
 }
 
 render();
 if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
 </script>
 </body>
 </html>
