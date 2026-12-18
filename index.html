@@ -130,6 +130,15 @@ details[open] summary::before{content:"▾ "}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .legend{font-size:12.5px;color:var(--mute);margin-top:10px;line-height:1.6}
 .legend b{color:var(--acc);font-family:var(--mono)}
+.chip.n{text-decoration:none;color:var(--mute)}
+.chip.f{text-decoration:none;color:var(--acc);border-color:rgba(245,166,35,.4);background:rgba(245,166,35,.1);font-weight:600}
+.case{padding:12px 0;border-top:1px solid var(--line)}.case:first-child{border-top:0;padding-top:0}.case:last-child{padding-bottom:0}
+.case .k{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--acc)}
+.case h3{margin:3px 0 8px;font-size:18px;line-height:1.25}
+.ln{display:flex;gap:10px;align-items:flex-start;margin-top:7px}.ln>span{width:82px;flex:none;font-size:12.5px;color:var(--mute);padding-top:5px}
+.combo.sol{display:block}
+.sans{font-size:12.5px;color:var(--dim);margin-top:5px}
+details summary{padding:2px 0}
 </style>
 </head>
 <body>
@@ -404,26 +413,48 @@ function updPreview(){
  ab.disabled=false;
 }
 
-function chips(b){return `<div class="chips">${b.map((v,i)=>`<span class="chip ${v?'y':''}">${v?'✓ ':''}${esc(nm(i))}</span>`).join('')}</div>`}
+function namesList(ix,sep){const L=ix.map(i=>esc(nm(i)));if(L.length<2)return L.join('');return L.slice(0,-1).join(', ')+(sep||' et ')+L[L.length-1]}
+function chipList(ix,cls){return `<div class="chips">${ix.map(i=>`<span class="chip ${cls}">${esc(nm(i))}</span>`).join('')}</div>`}
+function casesHTML(res,n){
+ if(res.zero)return '<div class="empty">Aucune combinaison ne respecte toutes les contraintes en même temps.</div>';
+ if(res.one)return '<p class="plain">Toutes les combinaisons conviennent : vos contraintes n’imposent rien.</p>';
+ const ov=(p,q)=>((p.v^q.v)&~p.k&~q.k)===0;
+ const disjoint=res.terms.every((p,i)=>res.terms.every((q,j)=>j<=i||!ov(p,q)));
+ return res.terms.map((q,ix)=>{
+  const L=termLits(q,n),yes=L.filter(l=>l.pos).map(l=>l.i),no=L.filter(l=>!l.pos).map(l=>l.i);
+  const free=[];for(let i=0;i<n;i++)if(!L.some(l=>l.i===i))free.push(i);
+  const cnt=1<<free.length;
+  const head=yes.length?(free.length?namesList(yes,' + '):'Uniquement '+namesList(yes,' + ')):(free.length?'Sans '+namesList(no,' ni '):'Aucune option');
+  return `<div class="case"><div class="k">${res.terms.length>1?'CAS '+(ix+1):'LA SOLUTION'}${disjoint?` · ${cnt} combinaison${cnt>1?'s':''}`:''}</div><h3>${head}</h3>
+  ${yes.length?`<div class="ln"><span>Obligatoire</span>${chipList(yes,'y')}</div>`:''}
+  ${no.length?`<div class="ln"><span>Exclu</span>${chipList(no,'n')}</div>`:''}
+  ${free.length?`<div class="ln"><span>Au choix</span>${chipList(free,'f')}</div>`:''}</div>`}).join('');
+}
+function solLine(b){const y=[],n=[];b.forEach((v,i)=>(v?y:n).push(i));
+ return `${y.length?chipList(y,'y'):'<span class="chip n">Aucune option retenue</span>'}${n.length&&y.length?`<div class="sans">sans ${namesList(n,' ni ')}</div>`:''}`}
 
 function pResultat(C){
  const nv=C.valid.length,f=fmt(C.min,C.n);
  const notes=[];
- if(nv===0)notes.push(`<div class="note"><span class="dot r"></span><div><b>Contradiction</b> : vos contraintes s’excluent mutuellement. Désactivez-en une pour trouver laquelle bloque.</div></div>`);
- C.forced.forEach(x=>notes.push(`<div class="note"><span class="dot ${x.v?'':'g'}"></span><div>${V(x.i)} est <b>${x.v?'toujours retenu':'jamais retenu'}</b> dans les solutions.</div></div>`));
- if(nv===1)notes.push(`<div class="note"><span class="dot"></span><div><b>Solution unique</b> : la décision est entièrement déterminée.</div></div>`);
- S.rules.filter(r=>r.on&&(C.red.has(r.id)||C.nul.has(r.id))).forEach(r=>notes.push(`<div class="note"><span class="dot o"></span><div>Contrainte ${S.rules.indexOf(r)+1} inutile : la retirer ne change rien.</div></div>`));
- const totalRules=C.act.length;
- const gain=C.min.terms&&C.min.terms.length?`${totalRules} contrainte${totalRules>1?'s':''} → ${C.min.terms.length} cas, ${C.min.lits} condition${C.min.lits>1?'s':''}`:'';
+ if(nv===0)notes.push(`<div class="note"><span class="dot r"></span><div><b>Contradiction</b> : vos contraintes s’excluent entre elles. Désactivez-en une à la fois pour trouver celle qui bloque.</div></div>`);
+ if(nv===1)notes.push(`<div class="note"><span class="dot"></span><div><b>Une seule solution</b> : la décision est entièrement déterminée.</div></div>`);
+ C.forced.forEach(x=>notes.push(`<div class="note"><span class="dot ${x.v?'':'g'}"></span><div>${V(x.i)} : <b>${x.v?'toujours retenu':'jamais retenu'}</b>, quelle que soit la solution.</div></div>`));
+ S.rules.filter(r=>r.on&&(C.red.has(r.id)||C.nul.has(r.id))).forEach(r=>notes.push(`<div class="note"><span class="dot o"></span><div>La contrainte ${S.rules.indexOf(r)+1} ne sert à rien : la retirer ne change pas le résultat.</div></div>`));
  const okRows=C.rows.filter(r=>r.ok),koRows=C.rows.filter(r=>!r.ok);
- return `<div class="card"><div class="stat"><b class="${nv?'':'zero'}">${nv}</b><span>/ ${C.N} combinaison${C.N>1?'s':''} valide${nv>1?'s':''}</span></div><div class="bar"><i style="width:${C.N?nv/C.N*100:0}%"></i></div></div>
- ${notes.length?`<h2>Conclusions</h2><div class="card">${notes.join('')}</div>`:''}
- <h2>Règle optimisée</h2>
- <div class="card"><div class="formula">${esc(f.alg)}</div><div class="plain">${f.plain}</div>${gain?`<p class="hint" style="margin:10px 0 0">Simplification exacte : ${gain}.</p>`:''}</div>
- <h2>Solutions possibles</h2>
- <div class="card">${okRows.length?okRows.map(r=>`<div class="combo"><span class="n">#${r.m}</span><div>${chips(r.b)}</div></div>`).join(''):'<div class="empty">Aucune solution.</div>'}</div>
- ${koRows.length?`<div class="card"><details><summary>Combinaisons écartées (${koRows.length})</summary>${koRows.map(r=>`<div class="combo"><span class="n">#${r.m}</span><div>${chips(r.b)}<div class="why">✕ ${r.failed.map(x=>RT[x.t].txt(x).replace(/<[^>]+>/g,'')).map(esc).join(' · ')}</div></div></div>`).join('')}</details></div>`:''}
- ${C.n>=2?`<h2>Tableau de Karnaugh</h2><div class="card">${kmap(C.n,C.rows.map(r=>r.ok?1:0),false)}<p class="hint" style="margin:10px 0 0;text-align:center">1 = combinaison valide · petit chiffre = n° de combinaison</p></div>`:''}`;
+ const ncase=C.min.terms?C.min.terms.length:0;
+ return `<div class="card"><div class="stat"><b class="${nv?'':'zero'}">${nv}</b><span>solution${nv>1?'s':''} sur ${C.N} combinaisons possibles</span></div><div class="bar"><i style="width:${C.N?nv/C.N*100:0}%"></i></div></div>
+ <h2>En clair${ncase>1?` : ${ncase} cas possibles`:''}</h2>
+ <div class="card">${casesHTML(C.min,C.n)}</div>
+ ${notes.length?`<h2>À savoir</h2><div class="card">${notes.join('')}</div>`:''}
+ <h2>Toutes les solutions (${nv})</h2>
+ <div class="card">${okRows.length?okRows.map(r=>`<div class="combo sol">${solLine(r.b)}</div>`).join(''):'<div class="empty">Aucune solution.</div>'}</div>
+ ${koRows.length?`<div class="card"><details><summary>Pourquoi les ${koRows.length} autres sont écartées</summary>${koRows.map(r=>`<div class="combo"><div>${solLine(r.b)}<div class="why">✕ ${r.failed.map(x=>esc(RT[x.t].txt(x).replace(/<[^>]+>/g,''))).join('<br>✕ ')}</div></div></div>`).join('')}</details></div>`:''}
+ <div class="card"><details><summary>Mode expert</summary>
+  <label class="f">Formule de Boole simplifiée</label><div class="formula">${esc(f.alg)}</div>
+  <p class="hint" style="margin:8px 0 0">« · » = ET, « + » = OU, « ¬ » = NON. ${Array.from({length:C.n},(_,i)=>`<b style="color:var(--acc)">${LET[i]}</b> = ${esc(nm(i))}`).join(', ')}.</p>
+  ${ncase?`<p class="hint" style="margin:8px 0 0">${C.act.length} contrainte${C.act.length>1?'s':''} résumée${C.act.length>1?'s':''} en ${ncase} cas et ${C.min.lits} condition${C.min.lits>1?'s':''} (simplification exacte, méthode Quine–McCluskey).</p>`:''}
+  ${C.n>=2?`<label class="f" style="margin-top:14px">Tableau de Karnaugh</label>${kmap(C.n,C.rows.map(r=>r.ok?1:0),false)}<p class="hint" style="margin:8px 0 0;text-align:center">1 = solution · petit chiffre = n° de combinaison</p>`:''}
+ </details></div>`;
 }
 
 function getTT(){const N=1<<S.n;if(!S.tt||S.tt.length!==N)S.tt=Array(N).fill(0);return S.tt}
@@ -434,7 +465,7 @@ function pOpti(C){
  return `<p class="hint">Mode inverse : indiquez vous-même quelles combinaisons conviennent (1), ne conviennent pas (0) ou sont indifférentes (X). Boole trouve la règle la plus courte.</p>
  <div class="actions" style="margin:0 0 12px"><button class="btn sm ghost" data-act="ttfrom">Reprendre le résultat</button><button class="btn sm ghost" data-act="ttclear">Tout à 0</button></div>
  <h2>Règle minimale</h2>
- <div class="card"><div class="formula">${esc(f.alg)}</div><div class="plain">${f.plain}</div>
+ <div class="card">${casesHTML(res,n)}<label class="f" style="margin-top:12px">Formule</label><div class="formula">${esc(f.alg)}</div>
  ${!res.zero&&!res.one?`<div class="actions"><button class="btn sm" data-act="ttrule">Utiliser comme contrainte</button></div>`:''}</div>
  ${n>=2?`<h2>Karnaugh (touchez une case)</h2><div class="card">${kmap(n,tt,true)}</div>`:''}
  <h2>Table de vérité</h2>
