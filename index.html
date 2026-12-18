@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Boole</title>
-<meta name="claude:search" content="Application mobile de logique de Boole pour décider, avec deux modes : sans chiffres (quelles combinaisons oui/non sont possibles selon des contraintes) et avec chiffres (quelle combinaison donne le meilleur résultat, comme un tableau Excel avec SOMMEPROD). Jusqu’à 4 choix et 16 combinaisons. On saisit chaque choix avec son montant (contribution, gain, coût), on ajoute des contraintes (obligatoire, exclu, budget, si… alors) et l’appli calcule le résultat de chaque combinaison et désigne la meilleure. Thème sombre bleu marine, orange et vert.">
+<meta name="claude:search" content="Application mobile de logique de Boole pour décider, avec deux modes : sans chiffres (on répond oui ou non à ses conditions et la table de décision donne la réponse selon ses règles) et avec chiffres (quelle combinaison donne le meilleur résultat, comme un tableau Excel avec SOMMEPROD). Jusqu’à 4 choix et 16 combinaisons. On saisit chaque choix avec son montant (contribution, gain, coût), on ajoute des contraintes (obligatoire, exclu, budget, si… alors) et l’appli calcule le résultat de chaque combinaison et désigne la meilleure. Thème sombre bleu marine, orange et vert.">
 <meta name="theme-color" content="#0d1526">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -177,6 +177,31 @@ details[open] summary{margin-bottom:10px}
 .legend b{color:var(--acc)}
 .verdict{font-size:26px;font-weight:800;margin:0}
 .verdict.ok{color:var(--ok)}.verdict.ko{color:var(--bad)}
+
+.row2{display:flex;gap:10px;align-items:center}.row2+.row2{margin-top:8px}
+.dotc{width:14px;height:14px;border-radius:50%;flex:none}
+.pill{display:inline-flex;align-items:center;border-radius:999px;padding:4px 12px;font-size:14px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);white-space:nowrap}
+button.pill{min-height:40px;padding:6px 14px;opacity:.55}
+button.pill.on{opacity:1;background:var(--c);color:#0d1526}
+.rn{font-size:12px;font-weight:800;color:var(--acc);width:16px;flex:none}
+.mv{display:flex;flex-direction:column;gap:2px;flex:none}
+.mv button{background:var(--bg2);border:1px solid var(--line);color:var(--mute);border-radius:6px;width:30px;height:22px;font-size:10px;padding:0}
+.mv button:disabled{opacity:.3}
+.cw{margin-top:10px}.cl{font-size:14px;margin-bottom:5px}
+.tri{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:4px;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:3px}
+.tri button{border:0;background:none;color:var(--dim);border-radius:8px;padding:8px 2px;font-weight:700;font-size:13.5px;min-height:38px}
+.tri button.on{background:var(--dim);color:#0d1526}.tri button.on.y{background:var(--ok)}.tri button.on.n{background:var(--bad)}
+.answer{border-color:color-mix(in srgb,var(--c) 55%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 20%,transparent),var(--card) 65%)}
+.answer .k{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--c)}
+.answer .aw{font-size:40px;font-weight:800;line-height:1.1;color:var(--c);margin:4px 0 10px}
+.whyd{font-size:14px;color:var(--mute)}.whyd b{color:var(--txt)}
+.sum{padding:12px 0;border-top:1px solid var(--line)}.sum:first-child{border-top:0;padding-top:0}
+.term{margin-top:8px}.ou{display:block;font-size:12px;font-weight:800;color:var(--acc);margin:6px 0 4px;text-transform:uppercase;letter-spacing:.06em}
+.sl{font-size:14px;display:flex;gap:8px;margin-top:3px}.sl span{flex:none;width:34px;font-size:12px;font-weight:800;color:var(--ok);padding-top:1px}
+.sl.n span{color:var(--bad)}.sl.n{color:var(--mute)}
+.srow{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.srow:first-child{border-top:0;padding-top:0}.srow:last-child{padding-bottom:0}
+.srow .sit{flex:1}.srow .sl{font-size:13px}
 </style>
 </head>
 <body>
@@ -198,18 +223,18 @@ details[open] summary{margin-bottom:10px}
 <script>
 'use strict';
 {
-const LET='ABCD', KEY='boole.v3';
+const LET='ABCD', KEY='boole.v4';
 const uid=()=>Math.random().toString(36).slice(2,9);
 const ALL=[0,1,2,3];
 const EXAMPLES=[
- {mode:'logic',tag:'QUOTIDIEN',name:'Partir en week-end',desc:'Train ou voiture, hôtel ou camping',data:{title:'Partir en week-end',n:4,items:[{name:'Train'},{name:'Voiture'},{name:'Hôtel'},{name:'Camping'}],
-   rules:[{t:'xor',a:0,b:1},{t:'xor',a:2,b:3},{t:'imp',a:3,b:1}]}},
- {mode:'logic',tag:'QUOTIDIEN',name:'Repas du soir',desc:'Cuisiner, livraison, restaurant, invités',data:{title:'Repas du soir',n:4,items:[{name:'Cuisiner'},{name:'Livraison'},{name:'Restaurant'},{name:'Invités'}],
-   rules:[{t:'exa',k:1,set:[0,1,2]},{t:'nand',a:3,b:1}]}},
- {mode:'logic',tag:'PRO',name:'Réunion d’équipe',desc:'Présentiel, visio, salle, traiteur',data:{title:'Réunion d’équipe',n:4,items:[{name:'Présentiel'},{name:'Visio'},{name:'Salle réservée'},{name:'Traiteur'}],
-   rules:[{t:'or',a:0,b:1},{t:'imp',a:0,b:2},{t:'imp',a:3,b:0}]}},
- {mode:'logic',tag:'PRO',name:'Dossier complet',desc:'Pièces obligatoires et au choix',data:{title:'Dossier complet',n:4,items:[{name:'Pièce d’identité'},{name:'Justificatif'},{name:'Signature'},{name:'Paiement'}],
-   rules:[{t:'keep',a:0},{t:'keep',a:2},{t:'or',a:1,b:3}]}},
+ {mode:'decide',tag:'QUOTIDIEN',name:'Train ou voiture ?',desc:'Bagages, budget, horaires',data:{q:'Train ou voiture ?',ans:['Train','Voiture'],dn:3,conds:['Beaucoup de bagages ?','Budget serré ?','Train aux bons horaires ?'],def:0,sit:[0,0,1,0],
+   drules:[{when:[1,null,null],then:1},{when:[null,1,null],then:0},{when:[null,null,0],then:1}]}},
+ {mode:'decide',tag:'QUOTIDIEN',name:'Que faire ce soir ?',desc:'Fatigue, météo, budget',data:{q:'Que faire ce soir ?',ans:['Sortir','Rester à la maison','Inviter des amis'],dn:3,conds:['Je suis fatigué ?','Il pleut ?','Budget serré ?'],def:0,
+   drules:[{when:[1,null,null,null],then:1},{when:[null,1,null,null],then:2},{when:[null,null,1,null],then:2}]}},
+ {mode:'decide',tag:'PRO',name:'Accorder un délai de paiement ?',desc:'Fidélité, montant, retards',data:{q:'Accorder un délai de paiement ?',ans:['Oui','Non','Voir le responsable'],dn:3,conds:['Client fidèle ?','Montant élevé ?','Déjà eu des retards ?'],def:0,
+   drules:[{when:[0,null,1,null],then:1},{when:[null,1,null,null],then:2}]}},
+ {mode:'decide',tag:'PRO',name:'Relancer un client ?',desc:'Échéance, retard, montant',data:{q:'Comment relancer ce client ?',ans:['Mail de relance','Appel téléphonique','Pas de relance'],dn:3,conds:['Facture échue ?','Retard de plus de 30 jours ?','Montant supérieur à 1 000 € ?'],def:0,
+   drules:[{when:[0,null,null,null],then:2},{when:[null,1,1,null],then:1}]}},
  {mode:'calc',tag:'PRO',name:'LCP : supprimer des produits ?',desc:'Contributions et charges fixes indirectes',data:{title:'LCP – suppression de produits',n:3,valLabel:'Contribution',goal:'max',fixed:7700000,fixedLabel:'Charges fixes indirectes',
    items:[{name:'Produit A',val:5500000},{name:'Produit B',val:1250000},{name:'Produit C',val:-300000}],rules:[]}},
  {mode:'calc',tag:'PRO',name:'Choix d’investissements',desc:'4 projets, budget de 100 000 €',data:{title:'Choix d’investissements',n:4,valLabel:'VAN',goal:'max',useCost:true,costLabel:'Coût',
@@ -220,20 +245,24 @@ const EXAMPLES=[
    items:[{name:'Box internet',val:35},{name:'Forfait mobile',val:20},{name:'Bouquet TV',val:15},{name:'Streaming',val:13}],rules:[{t:'keep',a:0},{t:'or',a:2,b:3}]}}
 ];
 function norm(d,mode){d=JSON.parse(JSON.stringify(d));
- d.mode=mode||d.mode||'logic';
+ d.mode=mode||d.mode||'decide';if(d.mode==='logic')d.mode='decide';
+ d.q=d.q||'Ma décision ?';d.ans=(d.ans&&d.ans.length>=2?d.ans:['Oui','Non']).slice(0,4);d.dn=Math.min(4,Math.max(1,d.dn||2));
+ d.conds=(d.conds||[]).concat(['','','','']).slice(0,4);d.def=Math.min(d.def||0,d.ans.length-1);d.ovr=d.ovr||{};
+ d.drules=(d.drules||[]).map(r=>({on:r.on!==false,then:r.then||0,when:(r.when||[]).concat([null,null,null,null]).slice(0,4).map(v=>v===0||v===1?v:null)}));
+ if(!Array.isArray(d.sit))d.sit=[0,0,0,0];
  const it=d.items||[];for(let i=0;i<4;i++)it[i]=Object.assign({name:'Choix '+LET[i],val:0,cost:0},it[i]||{});d.items=it.slice(0,4);
  d.n=Math.min(4,Math.max(1,d.n||3));
  d.valLabel=d.valLabel||'Montant';d.goal=d.goal||'max';d.fixed=d.fixed||0;d.fixedLabel=d.fixedLabel||'Montant fixe à déduire';d.useCost=!!d.useCost;d.costLabel=d.costLabel||'Coût';
  d.rules=(d.rules||[]).map(r=>Object.assign({id:uid(),on:true,a:0,b:1,k:1,x:0,set:ALL.slice(),f:''},r));
  if(!Array.isArray(d.pick))d.pick=[1,1,1,1];return d}
-const BLANK=m=>norm({title:'Ma décision',n:3,items:[],rules:[]},m);
+const BLANK=m=>norm({title:'Ma décision',n:3,items:[],rules:[],q:'',ans:['Oui','Non'],dn:2,conds:['','','',''],drules:[]},m);
 
 let S,SAVED=[];
 try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');if(raw){S=norm(raw.cur);SAVED=raw.saved||[]}}catch(e){}
-if(!S)S=norm(EXAMPLES[0].data,'logic');
+if(!S)S=norm(EXAMPLES[0].data,'decide');
 const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({cur:S,saved:SAVED}))}catch(e){}};
 
-let page='resultat',order='best';
+let page=S.mode==='calc'?'resultat':'dsit',order='best';
 let F={t:'imp',a:0,b:1,k:1,x:'',set:ALL.slice(),f:''};
 
 /* ---------- outils ---------- */
@@ -397,20 +426,120 @@ function hypo(b){const on=[],off=[];b.forEach((v,i)=>(v?on:off).push(i));
  if(!off.length)return'Tout retenir';if(!on.length)return'Rien retenir';
  return off.length<=on.length?'Sans '+list(off):'Seulement '+list(on)}
 
+/* ================= MODE DÉCIDER ================= */
+const DC=['#2ecc71','#f5a623','#5dade2','#d7a1f5'];
+const cn=i=>(S.conds[i]||'').trim().replace(/\s*\?$/,'')||('Condition '+(i+1));
+const an=k=>(S.ans[k]||'').trim()||('Réponse '+(k+1));
+const pill=k=>`<span class="pill" style="--c:${DC[k]}">${esc(an(k))}</span>`;
+let G={when:[null,null,null,null],then:0};
+function decideOne(b){
+ for(let j=0;j<S.drules.length;j++){const r=S.drules[j];if(!r.on||r.then>=S.ans.length)continue;
+  let ok=true;for(let i=0;i<S.dn;i++){const w=r.when[i];if((w===0||w===1)&&b[i]!==w){ok=false;break}}
+  if(ok)return{a:r.then,why:'rule',j}}
+ return{a:Math.min(S.def,S.ans.length-1),why:'def'};
+}
+function dtable(){const n=S.dn,N=1<<n,rows=[];
+ for(let m=N-1;m>=0;m--){const b=bitsOf(m,n);let d=decideOne(b);const o=S.ovr[m];
+  if(o!=null&&o<S.ans.length&&o!==d.a)d={a:o,why:'ovr',auto:d.a};rows.push(Object.assign({m,b},d))}
+ return rows}
+function ruleCond(when){const p=[];for(let i=0;i<S.dn;i++)if(when[i]===0||when[i]===1)p.push(`<b>${esc(cn(i))}</b> : ${when[i]?'oui':'non'}`);return p}
+function dRuleText(r){const p=ruleCond(r.when);return `${p.length?'Si '+p.join(' et '):'Dans tous les cas'}, alors ${pill(r.then)}`}
+function sitText(b){const y=[],o=[];b.forEach((v,i)=>(v?y:o).push(i));
+ return `${y.length?`<div class="sl"><span>oui</span>${y.map(i=>esc(cn(i))).join(', ')}</div>`:''}${o.length?`<div class="sl n"><span>non</span>${o.map(i=>esc(cn(i))).join(', ')}</div>`:''}`}
+function whyText(d){
+ if(d.why==='ovr')return 'Vous avez corrigé cette situation à la main dans le tableau.';
+ if(d.why==='def')return 'Aucune règle ne s’applique : c’est la réponse par défaut.';
+ return `Règle ${d.j+1} : ${dRuleText(S.drules[d.j])}`;
+}
+const modeSwitch=()=>`<div class="mode"><button class="${isCalc()?'':'on'}" data-act="mode" data-v="decide">Décider<small>sans chiffres</small></button><button class="${isCalc()?'on':''}" data-act="mode" data-v="calc">Calculer<small>avec chiffres</small></button></div>`;
+
+function pDset(){
+ const na=S.ans.length;
+ return `${modeSwitch()}
+ <p class="hint">Vous indiquez vos conditions (oui ou non) et l’appli vous donne la décision, selon vos règles.</p>
+ <h2>1 · La décision à prendre</h2>
+ <div class="card"><input id="q" data-bind="q" value="${esc(S.q)}" placeholder="Ex. : Train ou voiture ?" maxlength="60"></div>
+ <h2>2 · Les réponses possibles</h2>
+ <div class="card">${S.ans.map((a,k)=>`<div class="row2"><span class="dotc" style="background:${DC[k]}"></span><input id="ans${k}" data-bind="ans" data-i="${k}" value="${esc(a)}" maxlength="30" placeholder="Réponse ${k+1}">${na>2?`<button class="x" data-act="delans" data-v="${k}" aria-label="Retirer">✕</button>`:''}</div>`).join('')}
+ ${na<4?`<button class="btn sm ghost" style="margin-top:10px" data-act="addans">+ Ajouter une réponse</button>`:''}</div>
+ <h2>3 · Vos conditions (questions oui / non)</h2>
+ <div class="seg">${[1,2,3,4].map(k=>`<button class="${S.dn===k?'on':''}" data-act="dn" data-v="${k}">${k}<small>${1<<k} situations</small></button>`).join('')}</div>
+ <div class="card" style="margin-top:10px">${Array.from({length:S.dn},(_,i)=>`<div class="row2"><span class="letter">${i+1}</span><input id="cond${i}" data-bind="cond" data-i="${i}" value="${esc(S.conds[i])}" maxlength="40" placeholder="Ex. : Budget serré ?"></div>`).join('')}</div>
+ <button class="btn full" data-act="go" data-v="drules">4 · Écrire les règles →</button>
+ <h2>Exemples</h2>
+ <div class="ex">${exBtns('decide')}</div>`;
+}
+
+function pDrules(){
+ const rows=dtable(),N=1<<S.dn;
+ const used=S.drules.map((r,j)=>rows.filter(x=>x.why==='rule'&&x.j===j).length);
+ const nd=rows.filter(x=>x.why==='def').length;
+ const prev=(()=>{let c=0;for(const x of rows){let ok=true;for(let i=0;i<S.dn;i++){const w=G.when[i];if((w===0||w===1)&&x.b[i]!==w){ok=false;break}}if(ok)c++}return c})();
+ return `<p class="hint">Les règles sont lues de haut en bas : <b style="color:var(--txt)">la première qui correspond décide</b>. Mettez les plus importantes en premier.</p>
+ <h2>Vos règles (${S.drules.length})</h2>
+ ${S.drules.length?S.drules.map((r,j)=>`<div class="card rule ${r.on?'':'off'}"><span class="rn">${j+1}</span><div class="txt">${dRuleText(r)}<small>${!r.on?'Désactivée':used[j]?`Décide dans ${used[j]} situation${used[j]>1?'s':''} sur ${N}`:'<span style="color:var(--acc)">Ne décide jamais : une règle au-dessus passe avant</span>'}</small></div>
+  <div class="mv"><button data-act="up" data-v="${j}" aria-label="Monter" ${j?'':'disabled'}>▲</button><button data-act="down" data-v="${j}" aria-label="Descendre" ${j<S.drules.length-1?'':'disabled'}>▼</button></div>
+  <button class="tg ${r.on?'on':''}" data-act="dtoggle" data-v="${j}" aria-label="Activer"></button><button class="x" data-act="ddel" data-v="${j}" aria-label="Supprimer">✕</button></div>`).join(''):'<div class="card empty">Aucune règle : la réponse par défaut s’applique partout.</div>'}
+ <div class="card"><div style="font-weight:700;margin-bottom:8px">Sinon (aucune règle ne s’applique)</div>
+  <div class="chips">${S.ans.map((a,k)=>`<button class="pill sel ${S.def===k?'on':''}" style="--c:${DC[k]}" data-act="def" data-v="${k}">${esc(an(k))}</button>`).join('')}</div>
+  <p class="hint" style="margin:8px 0 0">Concerne actuellement ${nd} situation${nd>1?'s':''} sur ${N}.</p></div>
+ <h2>Ajouter une règle</h2>
+ <div class="card">
+  <div style="font-weight:700">Si…</div>
+  ${Array.from({length:S.dn},(_,i)=>`<div class="cw"><div class="cl">${esc(cn(i))}</div><div class="tri">${[[null,'peu importe'],[1,'oui'],[0,'non']].map(([v,l])=>`<button class="${G.when[i]===v?'on':''} ${v===1?'y':v===0?'n':''}" data-act="gw" data-i="${i}" data-v="${v===null?'x':v}">${l}</button>`).join('')}</div></div>`).join('')}
+  <div style="font-weight:700;margin-top:14px">…alors</div>
+  <div class="chips" style="margin-top:8px">${S.ans.map((a,k)=>`<button class="pill sel ${G.then===k?'on':''}" style="--c:${DC[k]}" data-act="gt" data-v="${k}">${esc(an(k))}</button>`).join('')}</div>
+  <div class="preview ok">${ruleCond(G.when).length?`Cette règle concerne ${prev} situation${prev>1?'s':''} sur ${N}.`:'Sans condition cochée, la règle s’applique dans tous les cas.'}</div>
+  <button class="btn full" style="margin-top:10px" data-act="dadd">Ajouter la règle</button>
+ </div>
+ <button class="btn full ghost" data-act="go" data-v="dsit">Tester ma situation →</button>`;
+}
+
+function pDsit(){
+ const b=S.sit.slice(0,S.dn).map(v=>v?1:0);
+ let m=0;b.forEach(v=>m=m*2+v);
+ const row=dtable().find(r=>r.m===m);
+ return `<h2>${esc(S.q||'Décision')}</h2>
+ <p class="hint">Répondez aux questions : la décision s’affiche tout de suite.</p>
+ <div class="card">${Array.from({length:S.dn},(_,i)=>`<div class="pick"><div class="nm">${esc(S.conds[i]||cn(i)+' ?')}</div>
+  <div class="yn"><button class="y ${b[i]?'on':''}" data-act="sit" data-i="${i}" data-v="1">oui</button><button class="n ${b[i]?'':'on'}" data-act="sit" data-i="${i}" data-v="0">non</button></div></div>`).join('')}</div>
+ <div class="card answer" style="--c:${DC[row.a]}"><div class="k">DÉCISION</div><div class="aw">${esc(an(row.a))}</div><div class="whyd">${whyText(row)}</div></div>`;
+}
+
+function pDtab(){
+ const rows=dtable(),n=S.dn,N=1<<n,nov=Object.keys(S.ovr).filter(k=>S.ovr[k]!=null).length;
+ const summ=S.ans.map((a,k)=>{const ones=rows.filter(r=>r.a===k).map(r=>r.m).sort((x,y)=>x-y);const res=minimize(n,ones);
+  let body;
+  if(res.zero)body='<p class="hint" style="margin:4px 0 0">Jamais.</p>';
+  else if(res.one)body='<p class="hint" style="margin:4px 0 0">Dans toutes les situations.</p>';
+  else body=res.terms.map((q,ix)=>{const L=termLits(q,n),y=L.filter(l=>l.pos).map(l=>l.i),o=L.filter(l=>!l.pos).map(l=>l.i);
+   return `<div class="term">${ix?'<span class="ou">ou</span>':''}${y.length?`<div class="sl"><span>oui</span>${y.map(i=>esc(cn(i))).join(' et ')}</div>`:''}${o.length?`<div class="sl n"><span>non</span>${o.map(i=>esc(cn(i))).join(' et ')}</div>`:''}</div>`}).join('');
+  return `<div class="sum"><div>${pill(k)} <span class="hint">quand :</span></div>${body}</div>`}).join('');
+ return `<h2>En résumé</h2>
+ <div class="card">${summ}<p class="hint" style="margin:12px 0 0">Résumé le plus court possible de vos règles (simplification de Boole).</p></div>
+ <h2>Les ${N} situations</h2>
+ <p class="hint">Touchez une réponse pour la corriger à la main.</p>
+ <div class="card">${rows.map(r=>`<div class="srow"><div class="sit">${sitText(r.b)}</div><button class="pill sel on" style="--c:${DC[r.a]}" data-act="ovr" data-v="${r.m}">${esc(an(r.a))}${r.why==='ovr'?' ✎':''}</button></div>`).join('')}</div>
+ ${nov?`<button class="btn full ghost" data-act="clearovr">Effacer les ${nov} correction${nov>1?'s':''} manuelle${nov>1?'s':''}</button>`:''}`;
+}
+
 /* ---------- rendu ---------- */
 const main=document.getElementById('main');
+const ICO={set:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',rules:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',sit:'<rect x="2" y="7" width="20" height="10" rx="5"/><circle cx="16" cy="12" r="3"/>',res:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',tab:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M12 3v18"/>'};
+const NAV={decide:[['dset','Décision','set'],['drules','Règles','rules'],['dsit','Ma situation','sit'],['dtab','Tableau','tab']],calc:[['donnees','Données','set'],['regles','Contraintes','rules'],['simuler','Mon choix','sit'],['resultat','Résultat','res']]};
 function render(){
- document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.page===page));
+ const nv=NAV[isCalc()?'calc':'decide'];if(!nv.some(x=>x[0]===page))page=nv[2][0];
+ document.getElementById('nav').innerHTML=nv.map(([id,l,ic])=>`<button data-page="${id}" class="${id===page?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICO[ic]}</svg>${l}</button>`).join('');
  const C=compute();
- document.getElementById('sub').textContent=(S.title||'Décision')+' · '+(isCalc()?'avec chiffres':'sans chiffres');
- main.innerHTML=({donnees:pDonnees,regles:pRegles,simuler:pSimuler,resultat:pResultat})[page](C);
+ document.getElementById('sub').textContent=isCalc()?(S.title||'Décision')+' · calcul':(S.q||'Décision');
+ main.innerHTML=({donnees:pDonnees,regles:pRegles,simuler:pSimuler,resultat:pResultat,dset:pDset,drules:pDrules,dsit:pDsit,dtab:pDtab})[page](C);
  if(page==='regles')updPreview();
 }
 const exBtns=m=>EXAMPLES.map((e,i)=>e.mode===m?`<button data-act="ex" data-v="${i}"><i>${e.tag}</i>${esc(e.name)}<small>${esc(e.desc)}</small></button>`:'').join('');
 
 function pDonnees(){
  const n=S.n,c=isCalc();
- return `<div class="mode"><button class="${c?'':'on'}" data-act="mode" data-v="logic">Sans chiffres<small>quelles combinaisons sont possibles</small></button><button class="${c?'on':''}" data-act="mode" data-v="calc">Avec chiffres<small>quelle combinaison est la meilleure</small></button></div>
+ return `${modeSwitch()}
  <h2>Sujet</h2>
  <div class="card"><input id="title" data-bind="title" value="${esc(S.title)}" placeholder="Ex. : organiser le week-end" maxlength="60"></div>
  <h2>Nombre de choix</h2>
@@ -562,12 +691,12 @@ const ov=document.getElementById('overlay');
 function sheet(){
  ov.innerHTML=`<div class="sheet-bg" data-act="close"><div class="sheet" data-stop="1"><div class="grab"></div>
  <h2 style="margin-top:0">Scénario en cours</h2>
- <div class="actions" style="margin-top:0"><button class="btn sm" data-act="save">Enregistrer « ${esc(S.title)} »</button><button class="btn sm ghost" data-act="new">Nouveau</button><button class="btn sm ghost" data-act="dup">Dupliquer</button></div>
+ <div class="actions" style="margin-top:0"><button class="btn sm" data-act="save">Enregistrer « ${esc(isCalc()?S.title:S.q)} »</button><button class="btn sm ghost" data-act="new">Nouveau</button><button class="btn sm ghost" data-act="dup">Dupliquer</button></div>
  <h2>Mes scénarios (${SAVED.length})</h2>
- ${SAVED.length?SAVED.map((s,i)=>`<div class="sv"><button class="l" data-act="load" data-v="${i}">${esc(s.name)}<small>${s.data.mode==='calc'?'Avec chiffres':'Sans chiffres'} · ${s.data.n} choix · ${esc(s.date||'')}</small></button><button class="x" data-act="unsave" data-v="${i}" aria-label="Supprimer">✕</button></div>`).join(''):'<p class="hint">Aucun scénario enregistré.</p>'}
- <h2>Exemples sans chiffres</h2>
- ${EXAMPLES.map((e,i)=>e.mode==='logic'?`<div class="sv"><button class="l" data-act="ex" data-v="${i}">${esc(e.name)}<small>${e.tag==='PRO'?'Professionnel':'Vie quotidienne'} · ${esc(e.desc)}</small></button></div>`:'').join('')}
- <h2>Exemples avec chiffres</h2>
+ ${SAVED.length?SAVED.map((s,i)=>`<div class="sv"><button class="l" data-act="load" data-v="${i}">${esc(s.name)}<small>${s.data.mode==='calc'?'Calculer':'Décider'} · ${esc(s.date||'')}</small></button><button class="x" data-act="unsave" data-v="${i}" aria-label="Supprimer">✕</button></div>`).join(''):'<p class="hint">Aucun scénario enregistré.</p>'}
+ <h2>Exemples « Décider »</h2>
+ ${EXAMPLES.map((e,i)=>e.mode==='decide'?`<div class="sv"><button class="l" data-act="ex" data-v="${i}">${esc(e.name)}<small>${e.tag==='PRO'?'Professionnel':'Vie quotidienne'} · ${esc(e.desc)}</small></button></div>`:'').join('')}
+ <h2>Exemples « Calculer »</h2>
  ${EXAMPLES.map((e,i)=>e.mode==='calc'?`<div class="sv"><button class="l" data-act="ex" data-v="${i}">${esc(e.name)}<small>${e.tag==='PRO'?'Professionnel':'Vie quotidienne'} · ${esc(e.desc)}</small></button></div>`:'').join('')}
  <p class="hint" style="margin-top:16px">Les données restent sur cet appareil. Sur iPhone : Safari → Partager → « Sur l’écran d’accueil ».</p>
  </div></div>`;
@@ -576,16 +705,33 @@ const closeSheet=()=>{ov.innerHTML=''};
 function toast(t){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),1800)}
 
 /* ---------- événements ---------- */
-document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;page=b.dataset.page;render();window.scrollTo(0,0)});
+document.getElementById('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-page]');if(!b)return;page=b.dataset.page;render();window.scrollTo(0,0)});
 document.addEventListener('click',e=>{
  const el=e.target.closest('[data-act]');if(!el)return;
  if(el.dataset.act==='close'&&e.target.closest('[data-stop]'))return;
  const a=el.dataset.act,v=el.dataset.v;
  switch(a){
-  case 'mode':S.mode=v;if(RT[F.t].calc&&v==='logic')F.t='imp';break;
+  case 'mode':{S.mode=v;page=v==='calc'?'donnees':'dset';
+   if(v==='calc'&&!S.rules.length&&S.items.slice(0,S.n).every(it=>!num(it.val))){const e=norm(EXAMPLES.find(x=>x.mode==='calc').data,'calc');['title','n','items','rules','valLabel','goal','fixed','fixedLabel','useCost','costLabel','pick'].forEach(k=>S[k]=e[k])}
+   if(v==='decide'&&!S.drules.length&&(S.q==='Ma décision ?'||!S.q)){const e=norm(EXAMPLES[0].data,'decide');['q','ans','dn','conds','drules','def','ovr','sit'].forEach(k=>S[k]=e[k])}
+   break}
+  case 'addans':if(S.ans.length<4)S.ans.push('');break;
+  case 'delans':{const k=+v;S.ans.splice(k,1);S.drules=S.drules.filter(r=>r.then!==k).map(r=>(r.then>k&&r.then--,r));if(S.def>=k&&S.def>0)S.def--;S.ovr={};if(G.then>=S.ans.length)G.then=0;break}
+  case 'dn':S.dn=+v;S.ovr={};break;
+  case 'gw':G.when[+el.dataset.i]=v==='x'?null:+v;break;
+  case 'gt':G.then=+v;break;
+  case 'dadd':S.drules.push({on:true,then:G.then,when:G.when.slice()});G={when:[null,null,null,null],then:0};toast('Règle ajoutée');break;
+  case 'dtoggle':S.drules[+v].on=!S.drules[+v].on;break;
+  case 'ddel':S.drules.splice(+v,1);break;
+  case 'up':{const j=+v;if(j>0)[S.drules[j-1],S.drules[j]]=[S.drules[j],S.drules[j-1]];break}
+  case 'down':{const j=+v;if(j<S.drules.length-1)[S.drules[j+1],S.drules[j]]=[S.drules[j],S.drules[j+1]];break}
+  case 'def':S.def=+v;break;
+  case 'sit':S.sit[+el.dataset.i]=+v;break;
+  case 'ovr':{const m=+v,auto=decideOne(bitsOf(m,S.dn)).a,cur=S.ovr[m]!=null?S.ovr[m]:auto,nx=(cur+1)%S.ans.length;S.ovr[m]=nx===auto?null:nx;if(S.ovr[m]==null)delete S.ovr[m];break}
+  case 'clearovr':S.ovr={};break;
   case 'n':S.n=+v;F.a=0;F.b=Math.min(1,S.n-1);break;
   case 'go':page=v;window.scrollTo(0,0);break;
-  case 'ex':S=norm(EXAMPLES[+v].data,EXAMPLES[+v].mode);closeSheet();page='resultat';window.scrollTo(0,0);toast('Exemple chargé');break;
+  case 'ex':S=norm(EXAMPLES[+v].data,EXAMPLES[+v].mode);closeSheet();page=S.mode==='calc'?'resultat':'dsit';window.scrollTo(0,0);toast('Exemple chargé');break;
   case 'goal':S.goal=v;break;
   case 'usecost':S.useCost=!S.useCost;break;
   case 'pm':{const it=S.items[+el.dataset.i];it.val=-num(it.val);break}
@@ -602,12 +748,12 @@ document.addEventListener('click',e=>{
   case 'del':S.rules=S.rules.filter(x=>x.id!==el.dataset.id);break;
   case 'menu':sheet();return;
   case 'close':closeSheet();return;
-  case 'save':{const i=SAVED.findIndex(s=>s.name===S.title);const it={name:S.title||'Sans titre',date:new Date().toLocaleDateString('fr-FR'),data:JSON.parse(JSON.stringify(S))};
+  case 'save':{const nmS=isCalc()?S.title:S.q;const i=SAVED.findIndex(s=>s.name===nmS);const it={name:nmS||'Sans titre',date:new Date().toLocaleDateString('fr-FR'),data:JSON.parse(JSON.stringify(S))};
    if(i>=0)SAVED[i]=it;else SAVED.unshift(it);persist();sheet();toast('Scénario enregistré');return}
-  case 'load':S=norm(SAVED[+v].data);closeSheet();page='resultat';toast('Scénario chargé');break;
+  case 'load':S=norm(SAVED[+v].data);closeSheet();page=S.mode==='calc'?'resultat':'dsit';toast('Scénario chargé');break;
   case 'unsave':if(el.dataset.arm){SAVED.splice(+v,1);persist();sheet();toast('Scénario supprimé')}else{el.dataset.arm='1';el.textContent='Sûr ?';el.style.cssText='color:var(--bad);width:auto';setTimeout(()=>{if(el.isConnected){delete el.dataset.arm;el.textContent='✕';el.style.cssText=''}},2500)}return;
-  case 'new':S=BLANK(S.mode);closeSheet();page='donnees';break;
-  case 'dup':S=norm(S);S.title=(S.title||'Décision')+' (copie)';closeSheet();page='donnees';toast('Copie créée');break;
+  case 'new':{const m=S.mode;S=BLANK(m);closeSheet();page=m==='calc'?'donnees':'dset';break}break;
+  case 'dup':S=norm(S);if(isCalc())S.title=(S.title||'Décision')+' (copie)';else S.q=(S.q||'Décision')+' (copie)';closeSheet();page=isCalc()?'donnees':'dset';toast('Copie créée');break;
   case 'share':share();return;
  }
  persist();render();
@@ -616,10 +762,12 @@ document.addEventListener('input',e=>{
  const el=e.target,k=el.dataset.bind;
  if(k){
   if(k==='name')S.items[+el.dataset.i].name=el.value;
+  else if(k==='ans')S.ans[+el.dataset.i]=el.value;
+  else if(k==='cond')S.conds[+el.dataset.i]=el.value;
   else if(k==='val'||k==='cost')S.items[+el.dataset.i][k]=num(el.value);
   else if(k==='fixed')S.fixed=num(el.value);
   else S[k]=el.value;
-  if(k==='title')document.getElementById('sub').textContent=(S.title||'Décision')+' · '+(isCalc()?'avec chiffres':'sans chiffres');
+  if(k==='title'||k==='q')document.getElementById('sub').textContent=isCalc()?(S.title||'Décision')+' · calcul':(S.q||'Décision');
   persist();return;
  }
  if(el.dataset.form){const f=el.dataset.form;F[f]=(f==='x'||f==='f')?el.value:+el.value;if(el.tagName==='SELECT'){render();return}updPreview()}
@@ -633,6 +781,9 @@ document.addEventListener('focusin',e=>{const el=e.target;if(['val','cost','fixe
 function share(){
  const C=compute(),L=[`Boole · ${S.title}`,''];
  if(!isCalc()){
+  L[0]='Boole · '+(S.q||'Décision');
+  dtable().forEach(r=>{const y=[],o=[];r.b.forEach((v,i)=>(v?y:o).push(cn(i)));L.push(`• ${y.length?'oui : '+y.join(', '):''}${y.length&&o.length?' / ':''}${o.length?'non : '+o.join(', '):''}  →  ${an(r.a)}`)});
+ }else if(false){
   L.push(`${C.ok.length} possibilité${C.ok.length>1?'s':''} sur ${C.N} :`);
   C.ok.forEach(r=>{const y=[];r.b.forEach((v,i)=>{if(v)y.push(nm(i))});L.push('  • '+(y.join(' + ')||'aucun choix'))});
   if(S.rules.length){L.push('','Contraintes :');S.rules.filter(r=>r.on&&!C.errs[r.id]).forEach(r=>L.push('  - '+strip(RT[r.t].txt(r))))}
